@@ -18,6 +18,7 @@ import {
   UI_STRINGS as UI_STRINGS_STATIC,
   DEFAULT_BUYERS_PAGE,
   DEFAULT_PRODUCERS_PAGE,
+  DEFAULT_HOW_IT_WORKS_PAGE,
 } from '../data/translations';
 import { useLocalization } from '../context/LocalizationContext';
 import { SafeImage, optimizeImageUrl } from './SafeImage';
@@ -1599,6 +1600,7 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
     contact,
     buyersPage,
     producersPage,
+    howItWorksPage,
   } = useLocalization();
   const [selectedBuyerStep, setSelectedBuyerStep] = useState<number>(1);
   const [selectedProducerStep, setSelectedProducerStep] = useState<number>(1);
@@ -1617,8 +1619,6 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
   const activeBuyerStepObj = cmsBuyerSteps.find((s: any) => s.number === selectedBuyerStep) || cmsBuyerSteps[0];
   const activeProducerStepObj =
     cmsProducerSteps.find((s: any) => s.number === selectedProducerStep) || cmsProducerSteps[0];
-
-  if (!cmsBuyerSteps.length || !cmsProducerSteps.length) return null;
 
   // ── BUYERS PAGE ────────────────────────────────────────────────
   if (activeView === 'buyers') {
@@ -1851,31 +1851,42 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
   }
 
   if (activeView === 'how-it-works') {
-    // Localized labels
-    const howTitle = locale === 'AZ' ? 'AZEXBUY ilə necə işləyir?' : locale === 'TR' ? 'AZEXBUY ile nasıl çalışır?' : locale === 'RU' ? 'Как работает AZEXBUY?' : 'How does AZEXBUY work?';
-    const howSubtitle = locale === 'AZ' ? 'Alıcılar və istehsalçılar üçün əməkdaşlıq prosesinin mərhələləri' : locale === 'TR' ? 'Alıcılar ve üreticiler için iş birliği sürecinin aşamaları' : locale === 'RU' ? 'Этапы сотрудничества для покупателей и производителей' : 'Stages of cooperation for buyers and producers';
-    const buyersLabel = locale === 'AZ' ? 'ALICILAR ÜÇÜN' : locale === 'TR' ? 'ALICILAR İÇİN' : locale === 'RU' ? 'ДЛЯ ПОКУПАТЕЛЕЙ' : 'FOR BUYERS';
-    const sellersLabel = locale === 'AZ' ? 'SATICILAR ÜÇÜN' : locale === 'TR' ? 'SATICILAR İÇİN' : locale === 'RU' ? 'ДЛЯ ПРОДАВЦОВ' : 'FOR SELLERS';
-    const buyersDesc = locale === 'AZ' ? 'Azərbaycandan məhsul və xammal tədarük etmək istəyən beynəlxalq şirkətlər üçün.' : locale === 'TR' ? "Azerbaycan'dan ürün ve hammadde tedarik etmek isteyen uluslararası şirketler için." : locale === 'RU' ? 'Для международных компаний, желающих закупать продукцию и сырьё из Азербайджана.' : 'For international companies wishing to source products and raw materials from Azerbaijan.';
-    const sellersDesc = locale === 'AZ' ? 'Məhsullarını beynəlxalq bazarlara çıxarmaq istəyən Azərbaycan istehsalçıları üçün.' : locale === 'TR' ? 'Ürünlerini uluslararası pazarlara çıkarmak isteyen Azerbaycanlı üreticiler için.' : locale === 'RU' ? 'Для азербайджанских производителей, желающих выйти на международные рынки.' : 'For Azerbaijani producers wishing to reach international markets.';
-    const stepsLabel = locale === 'AZ' ? 'mərhələ' : locale === 'TR' ? 'aşama' : locale === 'RU' ? 'этапа' : 'steps';
-    const azexbuyDoes = locale === 'AZ' ? 'AZEXBUY nə edir?' : locale === 'TR' ? 'AZEXBUY ne yapar?' : locale === 'RU' ? 'Что делает AZEXBUY?' : 'What does AZEXBUY do?';
-    const clientProvides = locale === 'AZ' ? 'Müştəri nə təqdim etməlidir?' : locale === 'TR' ? 'Müşteri ne sunmalıdır?' : locale === 'RU' ? 'Что предоставляет клиент?' : 'What does the client provide?';
-    const expectedResult = locale === 'AZ' ? 'Gözlənilən nəticə' : locale === 'TR' ? 'Beklenen sonuç' : locale === 'RU' ? 'Ожидаемый результат' : 'Expected result';
-    const nextStepLabel = locale === 'AZ' ? 'Növbəti mərhələ' : locale === 'TR' ? 'Sonraki aşama' : locale === 'RU' ? 'Следующий этап' : 'Next step';
-    const ctaBuyerTitle = locale === 'AZ' ? 'Azərbaycandan məhsul almaq istəyirsiniz?' : locale === 'TR' ? "Azerbaycan'dan ürün almak mı istiyorsunuz?" : locale === 'RU' ? 'Хотите закупать товары из Азербайджана?' : 'Looking to source products from Azerbaijan?';
-    const ctaBuyerDesc = locale === 'AZ' ? 'Tələbinizi bizə göndərin, uyğun Azərbaycan tədarükçülərinin araşdırılması prosesinə başlayaq.' : locale === 'TR' ? 'Talebinizi bize gönderin, uygun Azerbaycanlı tedarikçilerin araştırılması sürecini başlatalım.' : locale === 'RU' ? 'Отправьте нам запрос, и мы начнём поиск подходящих азербайджанских поставщиков.' : 'Send us your request and we will start searching for suitable Azerbaijani suppliers.';
-    const ctaBuyerBtn = locale === 'AZ' ? 'Alıcı kimi müraciət et' : locale === 'TR' ? 'Alıcı olarak başvur' : locale === 'RU' ? 'Подать заявку как покупатель' : 'Apply as a buyer';
-    const ctaSellerTitle = locale === 'AZ' ? 'Məhsullarınızı ixrac etmək istəyirsiniz?' : locale === 'TR' ? 'Ürünlerinizi ihraç etmek mi istiyorsunuz?' : locale === 'RU' ? 'Хотите экспортировать свою продукцию?' : 'Looking to export your products?';
-    const ctaSellerDesc = locale === 'AZ' ? 'Şirkətiniz və məhsullarınız haqqında məlumat verin, ixrac imkanlarını birlikdə araşdıraq.' : locale === 'TR' ? 'Şirketiniz ve ürünleriniz hakkında bilgi sunun, ihracat imkânlarını birlikte araştıralım.' : locale === 'RU' ? 'Расскажите о своей компании и продукции, вместе исследуем экспортные возможности.' : 'Share information about your company and products, and we will explore export opportunities together.';
-    const ctaSellerBtn = locale === 'AZ' ? 'Satıcı kimi müraciət et' : locale === 'TR' ? 'Satıcı olarak başvur' : locale === 'RU' ? 'Подать заявку как продавец' : 'Apply as a seller';
+    const hPage = howItWorksPage || DEFAULT_HOW_IT_WORKS_PAGE;
+    const heroImg = hPage.hero?.image || howItWorksHeroImage;
+    const heroHeading = getLocalizedText(hPage.hero?.title, locale) || strings[locale]?.howItWorks?.heading;
+    const heroSubheading = getLocalizedText(hPage.hero?.subtitle, locale) || strings[locale]?.howItWorks?.subheading;
+    const heroBuyerBtn = getLocalizedText(hPage.hero?.ctaBuyerBtn, locale);
+    const heroProducerBtn = getLocalizedText(hPage.hero?.ctaProducerBtn, locale);
+
+    const howTitle = getLocalizedText(hPage.section?.title, locale);
+    const howSubtitle = getLocalizedText(hPage.section?.subtitle, locale);
+
+    const stepsLabel = getLocalizedText(hPage.labels?.stepsCountSuffix, locale);
+    const azexbuyDoes = getLocalizedText(hPage.labels?.azexbuyDoes, locale);
+    const clientProvides = getLocalizedText(hPage.labels?.clientProvides, locale);
+    const expectedResult = getLocalizedText(hPage.labels?.expectedResult, locale);
+    const nextStepLabel = getLocalizedText(hPage.labels?.nextStep, locale);
+
+    const buyersImg = hPage.buyersColumn?.image || howItWorksBuyersImage;
+    const buyersLabel = getLocalizedText(hPage.buyersColumn?.label, locale);
+    const buyersDesc = getLocalizedText(hPage.buyersColumn?.desc, locale);
+    const ctaBuyerTitle = getLocalizedText(hPage.buyersColumn?.ctaTitle, locale);
+    const ctaBuyerDesc = getLocalizedText(hPage.buyersColumn?.ctaDesc, locale);
+    const ctaBuyerBtn = getLocalizedText(hPage.buyersColumn?.ctaBtn, locale);
+
+    const sellersImg = hPage.sellersColumn?.image || howItWorksSellersImage;
+    const sellersLabel = getLocalizedText(hPage.sellersColumn?.label, locale);
+    const sellersDesc = getLocalizedText(hPage.sellersColumn?.desc, locale);
+    const ctaSellerTitle = getLocalizedText(hPage.sellersColumn?.ctaTitle, locale);
+    const ctaSellerDesc = getLocalizedText(hPage.sellersColumn?.ctaDesc, locale);
+    const ctaSellerBtn = getLocalizedText(hPage.sellersColumn?.ctaBtn, locale);
 
     return (
       <div className="bg-[#F8FAFC] min-h-screen">
         {/* Hero with background image — flush to topbar */}
         <div className="relative w-full overflow-hidden bg-[#0b2440]">
           <img
-            src={optimizeImageUrl(howItWorksHeroImage, 1400)}
+            src={optimizeImageUrl(heroImg, 1400)}
             alt="AZEXBUY Process"
             className="w-full h-[360px] sm:h-[400px] object-cover object-center"
             referrerPolicy="no-referrer"
@@ -1886,26 +1897,30 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
           <div className="absolute inset-x-0 bottom-0 z-10">
             <div className="custom-container py-8 sm:py-10">
               <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-3 leading-tight max-w-2xl">
-                {strings[locale]?.howItWorks?.heading || howTitle}
+                {heroHeading}
               </h1>
               <p className="text-sm sm:text-base text-slate-100/90 leading-relaxed mb-6 max-w-2xl">
-                {strings[locale]?.howItWorks?.subheading || howSubtitle}
+                {heroSubheading}
               </p>
               <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={onOpenRFQ}
-                  className="bg-brandNavy hover:bg-brandNavyDark text-white text-xs font-bold px-5 py-2.5 rounded transition-colors cursor-pointer shadow-sm"
-                >
-                  {locale === 'AZ' ? 'Alıcı kimi başla (RFQ)' : locale === 'TR' ? 'Alıcı olarak başla' : 'Start as Buyer (RFQ)'}
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenProducer}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-5 py-2.5 rounded transition-colors cursor-pointer shadow-sm"
-                >
-                  {locale === 'AZ' ? 'İstehsalçı kimi qoşul' : locale === 'TR' ? 'Üretici olarak katıl' : 'Join as Producer'}
-                </button>
+                {heroBuyerBtn && (
+                  <button
+                    type="button"
+                    onClick={onOpenRFQ}
+                    className="bg-brandNavy hover:bg-brandNavyDark text-white text-xs font-bold px-5 py-2.5 rounded transition-colors cursor-pointer shadow-sm"
+                  >
+                    {heroBuyerBtn}
+                  </button>
+                )}
+                {heroProducerBtn && (
+                  <button
+                    type="button"
+                    onClick={onOpenProducer}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-5 py-2.5 rounded transition-colors cursor-pointer shadow-sm"
+                  >
+                    {heroProducerBtn}
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -1931,7 +1946,7 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
                   <div>
                     <div className="rounded-[14px] overflow-hidden w-full aspect-[1.81/1] mb-4">
                       <img
-                        src={optimizeImageUrl(howItWorksBuyersImage, 800)}
+                        src={optimizeImageUrl(buyersImg, 800)}
                         alt="Buyers"
                         className="w-full h-full object-cover"
                         loading="lazy"
@@ -1948,22 +1963,30 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
                   {/* Buyer step accordion */}
                   <div className="flex-1 bg-white/5 border border-white/10 rounded-[14px] p-4">
                     {cmsBuyerSteps.map((step, idx) => {
-                      const isOpen = selectedBuyerStep === step.number;
+                      const stepKey = step.number || idx + 1;
+                      const isOpen = selectedBuyerStep === stepKey;
+                      const descText = getLocalizedText(step.description, locale);
+                      const detailText = getLocalizedText(step.detailTitle, locale);
+                      const clientText = getLocalizedText(step.clientAction, locale);
+                      const deliverableText = getLocalizedText(step.deliverable, locale);
+                      const customNext = getLocalizedText(step.nextStepText, locale);
+                      const autoNext = idx < cmsBuyerSteps.length - 1 ? getLocalizedText(cmsBuyerSteps[idx + 1].title, locale) : '';
+                      const nextText = customNext || autoNext;
                       return (
-                        <div key={step.number}>
+                        <div key={`${stepKey}-${idx}`}>
                           <button
                             type="button"
                             className="w-full text-left py-3 cursor-pointer group"
-                            onClick={() => setSelectedBuyerStep(isOpen ? 0 : step.number)}
+                            onClick={() => setSelectedBuyerStep(isOpen ? 0 : stepKey)}
                           >
                             <div className="flex items-start justify-between gap-3">
                               <div>
                                 <p className="text-[16px] font-bold text-white leading-snug">
                                   {String(idx + 1).padStart(2, '0')}. {getLocalizedText(step.title, locale)}
                                 </p>
-                                {!isOpen && (
+                                {!isOpen && descText && (
                                   <p className="text-[13px] text-slate-300 mt-1.5 leading-relaxed">
-                                    {getLocalizedText(step.description, locale).slice(0, 80)}…
+                                    {descText.length > 80 ? `${descText.slice(0, 80)}…` : descText}
                                   </p>
                                 )}
                               </div>
@@ -1971,22 +1994,36 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
                             </div>
                             {isOpen && (
                               <div className="mt-3 space-y-3">
-                                <p className="text-[13px] text-slate-200 leading-relaxed">
-                                  {getLocalizedText(step.description, locale)}
-                                </p>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                  <div className="bg-emerald-500/15 border border-emerald-400/20 rounded-lg p-3">
-                                    <p className="text-[11px] font-bold text-emerald-300 uppercase tracking-wider mb-1">{azexbuyDoes}</p>
-                                    <p className="text-[13px] text-slate-100">{getLocalizedText(step.detailTitle, locale)}</p>
+                                {descText && (
+                                  <p className="text-[13px] text-slate-200 leading-relaxed">
+                                    {descText}
+                                  </p>
+                                )}
+                                {(detailText || deliverableText || clientText) && (
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    {detailText && (
+                                      <div className="bg-emerald-500/15 border border-emerald-400/20 rounded-lg p-3">
+                                        <p className="text-[11px] font-bold text-emerald-300 uppercase tracking-wider mb-1">{azexbuyDoes}</p>
+                                        <p className="text-[13px] text-slate-100">{detailText}</p>
+                                      </div>
+                                    )}
+                                    {deliverableText && (
+                                      <div className="bg-white/10 border border-white/15 rounded-lg p-3">
+                                        <p className="text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-1">{expectedResult}</p>
+                                        <p className="text-[13px] text-slate-100">{deliverableText}</p>
+                                      </div>
+                                    )}
+                                    {clientText && (
+                                      <div className="bg-blue-500/15 border border-blue-400/20 rounded-lg p-3 sm:col-span-2">
+                                        <p className="text-[11px] font-bold text-blue-200 uppercase tracking-wider mb-1">{clientProvides}</p>
+                                        <p className="text-[13px] text-slate-100">{clientText}</p>
+                                      </div>
+                                    )}
                                   </div>
-                                  <div className="bg-white/10 border border-white/15 rounded-lg p-3">
-                                    <p className="text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-1">{expectedResult}</p>
-                                    <p className="text-[13px] text-slate-100">{getLocalizedText(step.deliverable, locale)}</p>
-                                  </div>
-                                </div>
-                                {idx < cmsBuyerSteps.length - 1 && (
+                                )}
+                                {nextText && (
                                   <p className="text-[12px] text-slate-400 mt-1">
-                                    {nextStepLabel}: {getLocalizedText(cmsBuyerSteps[idx + 1].title, locale)}
+                                    {nextStepLabel}: {nextText}
                                   </p>
                                 )}
                               </div>
@@ -2019,7 +2056,7 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
                   <div>
                     <div className="rounded-[14px] overflow-hidden w-full aspect-[1.81/1] mb-4">
                       <img
-                        src={optimizeImageUrl(howItWorksSellersImage, 800)}
+                        src={optimizeImageUrl(sellersImg, 800)}
                         alt="Sellers"
                         className="w-full h-full object-cover"
                         loading="lazy"
@@ -2036,22 +2073,30 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
                   {/* Seller step accordion */}
                   <div className="flex-1 bg-white/5 border border-white/10 rounded-[14px] p-4">
                     {cmsProducerSteps.map((step, idx) => {
-                      const isOpen = selectedProducerStep === step.number;
+                      const stepKey = step.number || idx + 1;
+                      const isOpen = selectedProducerStep === stepKey;
+                      const descText = getLocalizedText(step.description, locale);
+                      const detailText = getLocalizedText(step.detailTitle, locale);
+                      const clientText = getLocalizedText(step.clientAction, locale);
+                      const deliverableText = getLocalizedText(step.deliverable, locale);
+                      const customNext = getLocalizedText(step.nextStepText, locale);
+                      const autoNext = idx < cmsProducerSteps.length - 1 ? getLocalizedText(cmsProducerSteps[idx + 1].title, locale) : '';
+                      const nextText = customNext || autoNext;
                       return (
-                        <div key={step.number}>
+                        <div key={`${stepKey}-${idx}`}>
                           <button
                             type="button"
                             className="w-full text-left py-3 cursor-pointer group"
-                            onClick={() => setSelectedProducerStep(isOpen ? 0 : step.number)}
+                            onClick={() => setSelectedProducerStep(isOpen ? 0 : stepKey)}
                           >
                             <div className="flex items-start justify-between gap-3">
                               <div>
                                 <p className="text-[16px] font-bold text-white leading-snug">
                                   {String(idx + 1).padStart(2, '0')}. {getLocalizedText(step.title, locale)}
                                 </p>
-                                {!isOpen && (
+                                {!isOpen && descText && (
                                   <p className="text-[13px] text-emerald-100/80 mt-1.5 leading-relaxed">
-                                    {getLocalizedText(step.description, locale).slice(0, 80)}…
+                                    {descText.length > 80 ? `${descText.slice(0, 80)}…` : descText}
                                   </p>
                                 )}
                               </div>
@@ -2059,22 +2104,36 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
                             </div>
                             {isOpen && (
                               <div className="mt-3 space-y-3">
-                                <p className="text-[13px] text-emerald-50 leading-relaxed">
-                                  {getLocalizedText(step.description, locale)}
-                                </p>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                  <div className="bg-white/15 border border-white/15 rounded-lg p-3">
-                                    <p className="text-[11px] font-bold text-emerald-100 uppercase tracking-wider mb-1">{azexbuyDoes}</p>
-                                    <p className="text-[13px] text-white">{getLocalizedText(step.detailTitle, locale)}</p>
+                                {descText && (
+                                  <p className="text-[13px] text-emerald-50 leading-relaxed">
+                                    {descText}
+                                  </p>
+                                )}
+                                {(detailText || deliverableText || clientText) && (
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    {detailText && (
+                                      <div className="bg-white/15 border border-white/15 rounded-lg p-3">
+                                        <p className="text-[11px] font-bold text-emerald-100 uppercase tracking-wider mb-1">{azexbuyDoes}</p>
+                                        <p className="text-[13px] text-white">{detailText}</p>
+                                      </div>
+                                    )}
+                                    {deliverableText && (
+                                      <div className="bg-emerald-950/40 border border-emerald-400/20 rounded-lg p-3">
+                                        <p className="text-[11px] font-bold text-emerald-300 uppercase tracking-wider mb-1">{expectedResult}</p>
+                                        <p className="text-[13px] text-emerald-50">{deliverableText}</p>
+                                      </div>
+                                    )}
+                                    {clientText && (
+                                      <div className="bg-white/10 border border-white/15 rounded-lg p-3 sm:col-span-2">
+                                        <p className="text-[11px] font-bold text-emerald-200 uppercase tracking-wider mb-1">{clientProvides}</p>
+                                        <p className="text-[13px] text-white">{clientText}</p>
+                                      </div>
+                                    )}
                                   </div>
-                                  <div className="bg-emerald-950/40 border border-emerald-400/20 rounded-lg p-3">
-                                    <p className="text-[11px] font-bold text-emerald-300 uppercase tracking-wider mb-1">{expectedResult}</p>
-                                    <p className="text-[13px] text-emerald-50">{getLocalizedText(step.deliverable, locale)}</p>
-                                  </div>
-                                </div>
-                                {idx < cmsProducerSteps.length - 1 && (
+                                )}
+                                {nextText && (
                                   <p className="text-[12px] text-emerald-200/70 mt-1">
-                                    {nextStepLabel}: {getLocalizedText(cmsProducerSteps[idx + 1].title, locale)}
+                                    {nextStepLabel}: {nextText}
                                   </p>
                                 )}
                               </div>

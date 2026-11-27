@@ -93,6 +93,8 @@ export interface StepItem {
   deliverable: LocalizedText;
   sla: string;
   authority: string;
+  clientAction?: LocalizedText;
+  nextStepText?: LocalizedText;
 }
 
 export interface ServicePillarItem {
@@ -390,4 +392,42 @@ export interface PortalPageContent {
     ctaRegister?: LocalizedText | Record<string, string> | string;
     ctaServices?: LocalizedText | Record<string, string> | string;
   };
+}
+
+export interface HowItWorksPageContent {
+  hero: {
+    title: LocalizedText | Record<string, string> | string;
+    subtitle: LocalizedText | Record<string, string> | string;
+    ctaBuyerBtn: LocalizedText | Record<string, string> | string;
+    ctaProducerBtn: LocalizedText | Record<string, string> | string;
+    image?: string;
+  };
+  section: {
+    title: LocalizedText | Record<string, string> | string;
+    subtitle: LocalizedText | Record<string, string> | string;
+  };
+  labels: {
+    stepsCountSuffix: LocalizedText | Record<string, string> | string;
+    azexbuyDoes: LocalizedText | Record<string, string> | string;
+    clientProvides: LocalizedText | Record<string, string> | string;
+    expectedResult: LocalizedText | Record<string, string> | string;
+    nextStep: LocalizedText | Record<string, string> | string;
+  };
+  buyersColumn: {
+    image?: string;
+    label: LocalizedText | Record<string, string> | string;
+    desc: LocalizedText | Record<string, string> | string;
+    ctaTitle: LocalizedText | Record<string, string> | string;
+    ctaDesc: LocalizedText | Record<string, string> | string;
+    ctaBtn: LocalizedText | Record<string, string> | string;
+  };
+  sellersColumn: {
+    image?: string;
+    label: LocalizedText | Record<string, string> | string;
+    desc: LocalizedText | Record<string, string> | string;
+    ctaTitle: LocalizedText | Record<string, string> | string;
+    ctaDesc: LocalizedText | Record<string, string> | string;
+    ctaBtn: LocalizedText | Record<string, string> | string;
+  };
+  allowEmptySteps?: boolean;
 }

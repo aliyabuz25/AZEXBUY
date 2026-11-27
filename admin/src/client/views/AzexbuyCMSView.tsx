@@ -10,9 +10,10 @@ import {
 } from 'lucide-react';
 import { UiLanguage } from '../types';
 import { flattenStrings } from '../utils/flattenStrings';
-import { UI_STRINGS, ABOUT_PAGE_DEFAULT, SERVICES_PILLARS, BUYER_STEPS, PRODUCER_STEPS, DEFAULT_BUYERS_PAGE, DEFAULT_PRODUCERS_PAGE } from '../../../../src/data/translations';
+import { UI_STRINGS, ABOUT_PAGE_DEFAULT, SERVICES_PILLARS, BUYER_STEPS, PRODUCER_STEPS, DEFAULT_BUYERS_PAGE, DEFAULT_PRODUCERS_PAGE, DEFAULT_HOW_IT_WORKS_PAGE } from '../../../../src/data/translations';
 import { SEED_SERVICES } from '../../seed';
 import { PortalPageEditor } from './PortalPageEditor';
+import { HowItWorksPageEditor } from './HowItWorksPageEditor';
 import { ServiceModalView } from './ServiceModalView';
 
 interface AzexbuyCMSViewProps { uiLang: UiLanguage; }
@@ -102,7 +103,7 @@ const CMS_PAGES = [
   { key: 'why_azexbuy',       label: 'Niyə AZEXBUY',               icon: Star,           group: 'Əsas Səhifə' },
   { key: 'services',          label: 'İxrac Xidmətləri',           icon: Anchor,         group: 'Əsas Səhifə' },
   { key: 'service_modal',     label: 'Xidmət Müraciəti Modal',     icon: Briefcase,      group: 'Əsas Səhifə' },
-  { key: 'how_it_works',      label: 'Necə İşləyir (7 & 10)',      icon: HelpCircle,     group: 'Əsas Səhifə' },
+  { key: 'how_it_works',      label: 'Necə İşləyir (/#/how-it-works)', icon: HelpCircle, group: 'Əsas Səhifə' },
   { key: 'featured_products', label: 'Önə Çıxan Məhsullar',        icon: FileText,       group: 'Əsas Səhifə' },
   { key: 'why_azerbaijan',    label: 'Niyə Azərbaycan',            icon: Map,            group: 'Əsas Səhifə' },
   { key: 'footer',            label: 'Footer & Rekvizitlər',       icon: Info,           group: 'Əsas Səhifə' },
@@ -2010,6 +2011,28 @@ export const AzexbuyCMSView: React.FC<AzexbuyCMSViewProps> = () => {
               load();
             }
           }
+        } else if (
+          key === 'HOW_IT_WORKS_HERO_IMAGE' ||
+          key === 'HOW_IT_WORKS_BUYERS_IMAGE' ||
+          key === 'HOW_IT_WORKS_SELLERS_IMAGE'
+        ) {
+          const curHow = content.how_it_works_page
+            ? { ...DEFAULT_HOW_IT_WORKS_PAGE, ...content.how_it_works_page }
+            : { ...DEFAULT_HOW_IT_WORKS_PAGE };
+          if (key === 'HOW_IT_WORKS_HERO_IMAGE') {
+            curHow.hero = { ...(curHow.hero || DEFAULT_HOW_IT_WORKS_PAGE.hero), image: url };
+          } else if (key === 'HOW_IT_WORKS_BUYERS_IMAGE') {
+            curHow.buyersColumn = { ...(curHow.buyersColumn || DEFAULT_HOW_IT_WORKS_PAGE.buyersColumn), image: url };
+          } else if (key === 'HOW_IT_WORKS_SELLERS_IMAGE') {
+            curHow.sellersColumn = { ...(curHow.sellersColumn || DEFAULT_HOW_IT_WORKS_PAGE.sellersColumn), image: url };
+          }
+          const updated = {
+            ...content,
+            images: { ...(content.images || {}), [key]: url },
+            how_it_works_page: curHow,
+          };
+          await saveContent(updated);
+          load();
         } else {
           const curAbout = content.about ? { ...ABOUT_PAGE_DEFAULT, ...content.about } : { ...ABOUT_PAGE_DEFAULT };
           if (key === 'about_whoWeAreImage' || key === 'ABOUT_WHO_WE_ARE_IMAGE') {
@@ -2730,37 +2753,63 @@ export const AzexbuyCMSView: React.FC<AzexbuyCMSViewProps> = () => {
 
           {/* ── HOW IT WORKS ── */}
           {page === 'how_it_works' && (
-            <>
-              <h2 className="text-sm font-bold text-slate-800">Necə İşləyir Bölməsi</h2>
-
-              <div className="bg-slate-100 px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider rounded">Görsellər</div>
-              <ImageField imgKey="HOW_IT_WORKS_HERO_IMAGE" label="Necə İşləyir Səhifəsi Hero Banneri"
-                content={content} uploading={uploading}
-                onSaveContent={saveContent} onTriggerUpload={triggerUpload}
-                onUpdateImgUrl={handleUpdateImgUrl} onPreview={setPreview}
-                saving={saving} saved={saved} />
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-2">
-                <ImageField imgKey="HOW_IT_WORKS_BUYERS_IMAGE" label="Alıcılar Görseli"
-                  content={content} uploading={uploading}
-                  onSaveContent={saveContent} onTriggerUpload={triggerUpload}
-                  onUpdateImgUrl={handleUpdateImgUrl} onPreview={setPreview}
-                  saving={saving} saved={saved} />
-                <ImageField imgKey="HOW_IT_WORKS_SELLERS_IMAGE" label="Satıcılar Görseli"
-                  content={content} uploading={uploading}
-                  onSaveContent={saveContent} onTriggerUpload={triggerUpload}
-                  onUpdateImgUrl={handleUpdateImgUrl} onPreview={setPreview}
-                  saving={saving} saved={saved} />
-              </div>
-
-              <div className="bg-slate-100 px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider rounded mt-2">Hero və Bölmə Mətnləri</div>
-              <MultiLocF label="Bölmə / Hero Başlığı" strKey="howItWorks.heading" locData={locData} onChange={handleMultiLocChange} />
-              <MultiLocF label="Alt Başlıq" strKey="howItWorks.subheading" multi locData={locData} onChange={handleMultiLocChange} />
-              <MultiLocF label='"Tam Prosesə Bax" Butonu' strKey="howItWorks.seeFullProcess" locData={locData} onChange={handleMultiLocChange} />
-              <MultiLocF label="Alıcılar Etiketi" strKey="howItWorks.forBuyersLabel" locData={locData} onChange={handleMultiLocChange} />
-              <MultiLocF label="İstehsalçılar Etiketi" strKey="howItWorks.forProducersLabel" locData={locData} onChange={handleMultiLocChange} />
-              <MultiLocF label="İpucu Mətni" strKey="howItWorks.clickStepHint" multi locData={locData} onChange={handleMultiLocChange} />
-              <SaveBar onSave={async () => { await saveContent(content); await saveStrings(locData); }} saving={saving} saved={saved} />
-            </>
+            <HowItWorksPageEditor
+              pageData={content.how_it_works_page || DEFAULT_HOW_IT_WORKS_PAGE}
+              buyerSteps={
+                Array.isArray(content.buyer_steps) &&
+                (content.buyer_steps.length > 0 || content.how_it_works_page?.allowEmptySteps)
+                  ? content.buyer_steps
+                  : BUYER_STEPS
+              }
+              producerSteps={
+                Array.isArray(content.producer_steps) &&
+                (content.producer_steps.length > 0 || content.how_it_works_page?.allowEmptySteps)
+                  ? content.producer_steps
+                  : PRODUCER_STEPS
+              }
+              images={content.images || {}}
+              locData={locData}
+              onChangePage={(updated) =>
+                setContent((c: any) => ({ ...c, how_it_works_page: updated }))
+              }
+              onChangeBuyerSteps={(steps) =>
+                setContent((c: any) => ({
+                  ...c,
+                  buyer_steps: steps,
+                  how_it_works_page: {
+                    ...(c.how_it_works_page || DEFAULT_HOW_IT_WORKS_PAGE),
+                    allowEmptySteps: true,
+                  },
+                }))
+              }
+              onChangeProducerSteps={(steps) =>
+                setContent((c: any) => ({
+                  ...c,
+                  producer_steps: steps,
+                  how_it_works_page: {
+                    ...(c.how_it_works_page || DEFAULT_HOW_IT_WORKS_PAGE),
+                    allowEmptySteps: true,
+                  },
+                }))
+              }
+              onUpdateImgUrl={handleUpdateImgUrl}
+              onLocChange={handleMultiLocChange}
+              onSaveAll={async (override) => {
+                const updated = {
+                  ...content,
+                  ...(override?.how_it_works_page ? { how_it_works_page: override.how_it_works_page } : {}),
+                  ...(override?.buyer_steps !== undefined ? { buyer_steps: override.buyer_steps } : {}),
+                  ...(override?.producer_steps !== undefined ? { producer_steps: override.producer_steps } : {}),
+                };
+                setContent(updated);
+                await saveContent(updated);
+                await saveStrings(locData);
+              }}
+              saving={saving}
+              saved={saved}
+              onTriggerUpload={triggerUpload}
+              uploading={uploading}
+            />
           )}
 
           {/* ── FEATURED PRODUCTS ── */}

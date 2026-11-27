@@ -6966,7 +6966,7 @@ app.get("/api/ai-models", async (_req, res) => {
     }
     const response = await fetch("https://openrouter.ai/api/v1/models", {
       headers: {
-        "HTTP-Referer": "https://beta.azexbuy.com",
+        "HTTP-Referer": "https://azexbuy.com",
         "X-Title": "AZEXBUY Admin Model Explorer"
       }
     });
@@ -7180,7 +7180,7 @@ v\u0259 istifad\u0259\xE7iy\u0259 bildir ki, m\u0259s\u0259l\u0259ni r\u0259hb\u
           headers: {
             "Authorization": `Bearer ${keyToUse}`,
             "Content-Type": "application/json",
-            "HTTP-Referer": "https://beta.azexbuy.com",
+            "HTTP-Referer": "https://azexbuy.com",
             "X-Title": "AZEXBUY Trade Desk"
           },
           body: JSON.stringify({

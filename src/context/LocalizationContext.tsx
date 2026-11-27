@@ -20,8 +20,9 @@ import {
   DEFAULT_TEAM_MEMBERS,
   DEFAULT_BUYERS_PAGE,
   DEFAULT_PRODUCERS_PAGE,
+  DEFAULT_HOW_IT_WORKS_PAGE,
 } from '../data/translations';
-import { CmsService, AboutPageContent, TeamMember, PortalPageContent } from '../types';
+import { CmsService, AboutPageContent, TeamMember, PortalPageContent, HowItWorksPageContent } from '../types';
 import { DEFAULT_MODALS_CONFIG, AllModalsConfig } from '../data/defaultModals';
 
 // Same origin — both frontend and API run on the same port
@@ -152,6 +153,7 @@ type LocalizationContextType = {
   about: AboutPageContent;
   buyersPage: PortalPageContent;
   producersPage: PortalPageContent;
+  howItWorksPage: HowItWorksPageContent;
   team: TeamMember[];
   social: SocialLinks;
   contact: {
@@ -188,6 +190,7 @@ const LocalizationContext = createContext<LocalizationContextType>({
   about: ABOUT_PAGE_DEFAULT,
   buyersPage: DEFAULT_BUYERS_PAGE,
   producersPage: DEFAULT_PRODUCERS_PAGE,
+  howItWorksPage: DEFAULT_HOW_IT_WORKS_PAGE,
   team: DEFAULT_TEAM_MEMBERS,
   social: DEFAULT_SOCIAL_LINKS,
   contact: {
@@ -482,13 +485,29 @@ export function mergePortalPage(saved: any, fallback: PortalPageContent): Portal
   };
 }
 
+export function mergeHowItWorksPage(saved: any, fallback: HowItWorksPageContent): HowItWorksPageContent {
+  if (!saved || typeof saved !== 'object') return fallback;
+  return {
+    hero: { ...fallback.hero, ...(saved.hero || {}) },
+    section: { ...fallback.section, ...(saved.section || {}) },
+    labels: { ...fallback.labels, ...(saved.labels || {}) },
+    buyersColumn: { ...fallback.buyersColumn, ...(saved.buyersColumn || {}) },
+    sellersColumn: { ...fallback.sellersColumn, ...(saved.sellersColumn || {}) },
+    allowEmptySteps: Boolean(saved.allowEmptySteps),
+  };
+}
+
 function applyContentOverrides(content: any) {
   const images = content?.images || {};
   const about = content?.about ? { ...ABOUT_PAGE_DEFAULT, ...content.about } : { ...ABOUT_PAGE_DEFAULT };
   const buyersPage = mergePortalPage(content?.buyers_page, DEFAULT_BUYERS_PAGE);
   const producersPage = mergePortalPage(content?.producers_page, DEFAULT_PRODUCERS_PAGE);
+  const howItWorksPage = mergeHowItWorksPage(content?.how_it_works_page, DEFAULT_HOW_IT_WORKS_PAGE);
   if (images['BUYER_HERO_IMAGE'] && buyersPage.hero) buyersPage.hero.image = images['BUYER_HERO_IMAGE'];
   if (images['PRODUCER_HERO_IMAGE'] && producersPage.hero) producersPage.hero.image = images['PRODUCER_HERO_IMAGE'];
+  if (images['HOW_IT_WORKS_HERO_IMAGE'] && howItWorksPage.hero) howItWorksPage.hero.image = images['HOW_IT_WORKS_HERO_IMAGE'];
+  if (images['HOW_IT_WORKS_BUYERS_IMAGE'] && howItWorksPage.buyersColumn) howItWorksPage.buyersColumn.image = images['HOW_IT_WORKS_BUYERS_IMAGE'];
+  if (images['HOW_IT_WORKS_SELLERS_IMAGE'] && howItWorksPage.sellersColumn) howItWorksPage.sellersColumn.image = images['HOW_IT_WORKS_SELLERS_IMAGE'];
   
   // Link customizable image keys to about sections
   if (images['ABOUT_WHO_WE_ARE_IMAGE'] && about.whoWeAre) about.whoWeAre.image = images['ABOUT_WHO_WE_ARE_IMAGE'];
@@ -530,13 +549,18 @@ function applyContentOverrides(content: any) {
     },
     products: products.length ? products : PRODUCTS_DEFAULT,
     services: mergeServicePillarsWithDefaults(content?.services),
-    buyerSteps: content?.buyer_steps?.length ? content.buyer_steps : BUYER_STEPS_DEFAULT,
-    producerSteps: content?.producer_steps?.length ? content.producer_steps : PRODUCER_STEPS_DEFAULT,
+    buyerSteps: Array.isArray(content?.buyer_steps) && (content.buyer_steps.length > 0 || howItWorksPage.allowEmptySteps)
+      ? content.buyer_steps
+      : BUYER_STEPS_DEFAULT,
+    producerSteps: Array.isArray(content?.producer_steps) && (content.producer_steps.length > 0 || howItWorksPage.allowEmptySteps)
+      ? content.producer_steps
+      : PRODUCER_STEPS_DEFAULT,
     whyAzexbuyCustom: content?.whyAzexbuy || null,
     whyAzerbaijanCustom: content?.whyAzerbaijan || null,
     about,
     buyersPage,
     producersPage,
+    howItWorksPage,
     social: {
       ...DEFAULT_SOCIAL_LINKS,
       ...(content?.social || content?.socials || {}),

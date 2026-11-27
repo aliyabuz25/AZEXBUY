@@ -956,11 +956,14 @@ export default function App() {
                           {t.howItWorks.forBuyersLabel}
                         </span>
                         <span className="text-[11px] text-slate-400 font-medium">
-                          7 {locale === 'AZ' ? 'mərhələ' : locale === 'TR' ? 'aşama' : locale === 'RU' ? 'этапов' : locale === 'AR' ? 'مراحل' : locale === 'ES' ? 'pasos' : 'steps'}
+                          {cmsBuyerSteps.length} {locale === 'AZ' ? 'mərhələ' : locale === 'TR' ? 'aşama' : locale === 'RU' ? 'этапов' : locale === 'AR' ? 'مراحل' : locale === 'ES' ? 'pasos' : 'steps'}
                         </span>
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="flex-1 grid grid-cols-7 gap-2 relative">
+                        <div
+                          className="flex-1 grid gap-2 relative"
+                          style={{ gridTemplateColumns: `repeat(${Math.max(cmsBuyerSteps.length, 1)}, minmax(0, 1fr))` }}
+                        >
                           {cmsBuyerSteps.map((step, idx) => {
                             const isLast = idx === cmsBuyerSteps.length - 1;
                             const isSelected =
@@ -968,7 +971,7 @@ export default function App() {
                               selectedStepInfo.step.number === step.number;
                             return (
                               <button
-                                key={step.number}
+                                key={`${step.number}-${idx}`}
                                 type="button"
                                 onClick={() =>
                                   setSelectedStepInfo(
@@ -984,7 +987,7 @@ export default function App() {
                                     isSelected ? 'bg-brandNavy ring-2 ring-blue-300' : 'bg-blue-600'
                                   }`}
                                 >
-                                  {step.number}
+                                  {idx + 1}
                                 </span>
                                 <span className="text-[10.5px] leading-tight text-gray-700 font-medium group-hover:text-brandNavy">
                                   {getLocalizedText(step.title, locale)}
@@ -1016,11 +1019,14 @@ export default function App() {
                           {t.howItWorks.forProducersLabel}
                         </span>
                         <span className="text-[11px] text-slate-400 font-medium">
-                          10 {locale === 'AZ' ? 'mərhələ' : locale === 'TR' ? 'aşama' : locale === 'RU' ? 'этапов' : locale === 'AR' ? 'مراحل' : locale === 'ES' ? 'pasos' : 'steps'}
+                          {cmsProducerSteps.length} {locale === 'AZ' ? 'mərhələ' : locale === 'TR' ? 'aşama' : locale === 'RU' ? 'этапов' : locale === 'AR' ? 'مراحل' : locale === 'ES' ? 'pasos' : 'steps'}
                         </span>
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="flex-1 grid grid-cols-10 gap-1.5 relative">
+                        <div
+                          className="flex-1 grid gap-1.5 relative"
+                          style={{ gridTemplateColumns: `repeat(${Math.max(cmsProducerSteps.length, 1)}, minmax(0, 1fr))` }}
+                        >
                           {cmsProducerSteps.map((step, idx) => {
                             const isLast = idx === cmsProducerSteps.length - 1;
                             const isSelected =
@@ -1028,7 +1034,7 @@ export default function App() {
                               selectedStepInfo.step.number === step.number;
                             return (
                               <button
-                                key={step.number}
+                                key={`${step.number}-${idx}`}
                                 type="button"
                                 onClick={() =>
                                   setSelectedStepInfo(
@@ -1046,7 +1052,7 @@ export default function App() {
                                       : 'bg-brandGreen'
                                   }`}
                                 >
-                                  {step.number}
+                                  {idx + 1}
                                 </span>
                                 <span className="text-[9.5px] leading-tight text-gray-700 group-hover:text-brandGreen">
                                   {getLocalizedText(step.title, locale)}
