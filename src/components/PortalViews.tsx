@@ -45,7 +45,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const { strings, products: cmsProducts, productsHeroImage } = useLocalization();
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [categoryFilter, setCategoryFilter] = useState<string>(initialCategory || 'all');
-  const [incotermFilter, setIncotermFilter] = useState<IncotermCode | 'ALL'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortField, setSortField] = useState<'name' | 'hsCode' | 'category' | 'origin'>('name');
   const [sortAsc, setSortAsc] = useState<boolean>(true);
@@ -68,11 +67,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
   const categories = [
     { key: 'all', label: locale === 'AZ' ? 'Bütün Kateqoriyalar' : locale === 'TR' ? 'Tüm Kategoriler' : locale === 'RU' ? 'Все категории' : locale === 'AR' ? 'جميع الفئات' : locale === 'ES' ? 'Todas las Categorías' : 'All Commodities' },
-    {
-      key: 'favorites',
-      label: locale === 'AZ' ? 'Favorilər' : locale === 'TR' ? 'Favoriler' : locale === 'RU' ? 'Избранное' : locale === 'AR' ? 'المفضلة' : locale === 'ES' ? 'Favoritos' : 'Favorites',
-      isFavorite: true,
-    },
     { key: 'industrial', label: locale === 'AZ' ? 'Sənaye və Tekstil' : locale === 'TR' ? 'Endüstri ve Tekstil' : locale === 'RU' ? 'Промышленность и текстиль' : locale === 'AR' ? 'الصناعة والمنسوجات' : locale === 'ES' ? 'Industrial y Textiles' : 'Industrial & Textiles' },
     { key: 'agro', label: locale === 'AZ' ? 'Kənd Təsərrüfatı və Təzə Məhsullar' : locale === 'TR' ? 'Tarım ve Taze Ürünler' : locale === 'RU' ? 'Сельское хозяйство' : locale === 'AR' ? 'الزراعة والمنتجات الطازجة' : locale === 'ES' ? 'Agricultura y Productos Frescos' : 'Agriculture & Fresh Produce' },
     { key: 'construction', label: locale === 'AZ' ? 'Tikinti Materialları' : locale === 'TR' ? 'İnşaat Malzemeleri' : locale === 'RU' ? 'Строительные материалы' : locale === 'AR' ? 'مواد البناء' : locale === 'ES' ? 'Materiales de Construcción' : 'Construction Materials' },
@@ -82,9 +76,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   ];
 
   const filtered = cmsProducts.filter((p: any) => {
-    if (categoryFilter === 'favorites') {
-      if (!shortlistedIds.includes(p.id)) return false;
-    } else if (categoryFilter !== 'all') {
+    if (categoryFilter !== 'all') {
       const matchesCat =
         p.categoryKey === categoryFilter ||
         p.categoryId === categoryFilter ||
@@ -97,16 +89,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         (categoryFilter === 'chemicals' && (p.categoryKey === 'chemicals' || p.categorySlug?.includes('chem')));
       if (!matchesCat) return false;
     }
-    const matchesIncoterm =
-      incotermFilter === 'ALL' ||
-      (Array.isArray(p.incoterms) && p.incoterms.includes(incotermFilter));
     const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
       !q ||
       getLocalizedText(p.name, locale).toLowerCase().includes(q) ||
       String(p.hsCode || '').toLowerCase().includes(q) ||
       getLocalizedText(p.originRegion, locale).toLowerCase().includes(q);
-    return matchesIncoterm && matchesSearch;
+    return matchesSearch;
   });
 
   const sortedFiltered = [...filtered].sort((a, b) => {
@@ -267,16 +256,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               {strings[locale]?.featuredProducts?.subheading || strings.AZ?.featuredProducts?.subheading || 'Direct factory and agro-cluster sourcing across all 14 economic regions of Azerbaijan with verified AQTA phytosanitary, ISO, and EUR.1/CT-1 origin documentation.'}
             </p>
             <div className="flex flex-wrap items-center gap-3">
-              {shortlistedIds.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => { window.location.hash = '/favorites'; }}
-                  className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg cursor-pointer flex items-center gap-2 shadow-sm transition-colors"
-                >
-                  <i className="fa-solid fa-heart text-xs"></i>
-                  <span>{locale === 'TR' ? `Favoriler Sayfası (${shortlistedIds.length})` : locale === 'AZ' ? `Favorilər Səhifəsi (${shortlistedIds.length})` : `Favorites (${shortlistedIds.length})`}</span>
-                </button>
-              )}
               <button
                 type="button"
                 onClick={onOpenMultiRFQ}
@@ -328,7 +307,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             })}
           </div>
 
-          {/* Search & Incoterm Filter & View Switcher */}
+          {/* Search & View Switcher */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             <div className="relative">
               <i className="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
@@ -340,18 +319,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 className="h-9 pl-8 pr-3 text-xs bg-white border border-slate-300 rounded text-slate-900 w-full sm:w-56"
               />
             </div>
-            <select
-              value={incotermFilter}
-              onChange={(e) => { setIncotermFilter(e.target.value as IncotermCode | 'ALL'); setPage(1); }}
-              className="h-9 px-3 text-xs font-semibold bg-white border border-slate-300 rounded text-slate-800"
-            >
-              <option value="ALL">All Incoterms® 2020</option>
-              {INCOTERMS_GUIDE.map((ic) => (
-                <option key={ic.code} value={ic.code}>
-                  {ic.code} Compatible
-                </option>
-              ))}
-            </select>
 
             {/* View Mode Toggle: Grid vs DataGrid Rows */}
             <div className="flex items-center border border-slate-300 rounded bg-slate-50 p-0.5 shrink-0">
@@ -552,16 +519,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               <span>RFQ</span>
                               <i className="fa-solid fa-arrow-right text-[9px]"></i>
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => onToggleShortlist(product.id)}
-                              className={`w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer ${
-                                isShortlisted ? 'bg-rose-500 text-white shadow-2xs' : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'
-                              }`}
-                              title={isShortlisted ? (locale === 'TR' ? 'Favorilerden Çıkar' : 'Favorilərdən çıxar') : (locale === 'TR' ? 'Favorilere Ekle' : 'Favorilərə əlavə et')}
-                            >
-                              <i className={`fa-${isShortlisted ? 'solid' : 'regular'} fa-heart text-[11px]`}></i>
-                            </button>
                           </div>
                         </td>
                       </tr>
@@ -601,23 +558,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                           {getLocalizedText(product.categoryLabel, locale)}
                         </div>
 
-                        {/* Favorite Heart Button */}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onToggleShortlist(product.id);
-                          }}
-                          className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer z-10 shadow-sm ${
-                            isShortlisted
-                              ? 'bg-rose-500 text-white hover:bg-rose-600 scale-105 shadow-rose-200'
-                              : 'bg-white/90 text-slate-500 hover:text-rose-500 hover:bg-white hover:scale-110'
-                          }`}
-                          title={isShortlisted ? (locale === 'TR' ? 'Favorilerden Çıkar' : locale === 'AZ' ? 'Favorilərdən Çıxar' : 'Remove from Favorites') : (locale === 'TR' ? 'Favorilere Ekle' : locale === 'AZ' ? 'Favorilərə Əlavə Et' : 'Add to Favorites')}
-                        >
-                          <i className={`fa-${isShortlisted ? 'solid' : 'regular'} fa-heart text-sm`}></i>
-                        </button>
-
                         {/* Origin Region Pill on Image */}
                         <div className="absolute bottom-2.5 left-3 bg-black/45 backdrop-blur-xs text-white text-[10px] font-medium px-2 py-0.5 rounded-full flex items-center gap-1 pointer-events-none">
                           <i className="fa-solid fa-location-dot text-[9px] text-emerald-400"></i>
@@ -630,11 +570,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         {/* HS Code & MOQ Row */}
                         <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono mb-1.5">
                           <span className="font-semibold text-slate-500">HS {product.hsCode}</span>
-                          {product.minOrderQty && (
-                            <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-sans truncate max-w-[140px]" title={`MOQ: ${product.minOrderQty}`}>
-                              MOQ: {product.minOrderQty}
-                            </span>
-                          )}
+                          <span className="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200/70 px-2 py-0.5 rounded font-sans font-semibold truncate max-w-[150px]" title={`MOQ: ${product.minOrderQty || '—'}`}>
+                            MOQ: {product.minOrderQty || '—'}
+                          </span>
                         </div>
 
                         {/* Product Title */}

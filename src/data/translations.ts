@@ -2197,7 +2197,7 @@ export const UI_STRINGS: Record<
       seeFullProcess: 'See Full Process',
       forBuyersLabel: 'For Buyers',
       forProducersLabel: 'For Producers',
-      clickStepHint: 'Select any phase number to inspect institutional SLA, required documents, and verification protocol.',
+      clickStepHint: 'Select any phase number to inspect institutional timelines, required documents, and verification protocol.',
     },
     featuredProducts: {
       heading: 'Featured Products',
@@ -2455,7 +2455,7 @@ export const UI_STRINGS: Record<
       seeFullProcess: 'Весь процесс',
       forBuyersLabel: 'Для покупателей',
       forProducersLabel: 'Для производителей',
-      clickStepHint: 'Нажмите на любой номер этапа, чтобы открыть регламент SLA, список документов и орган верификации.',
+      clickStepHint: 'Нажмите на любой номер этапа, чтобы открыть регламент сроков, список документов и орган верификации.',
     },
     featuredProducts: {
       heading: 'Экспортный каталог',
@@ -2584,7 +2584,7 @@ export const UI_STRINGS: Record<
       seeFullProcess: 'Tüm Süreci İncele',
       forBuyersLabel: 'Alıcılar İçin Yol Haritası (7 Adım)',
       forProducersLabel: 'Üreticiler İçin Yol Haritası (10 Aşama)',
-      clickStepHint: 'SLA sürelerini ve yetkili kurumları görmek için herhangi bir adıma tıklayın.',
+      clickStepHint: 'Süreç detaylarını ve yetkili kurumları görmek için herhangi bir adıma tıklayın.',
     },
     featuredProducts: {
       heading: 'Öne Çıkan İhracat Kataloğu',
@@ -2842,7 +2842,7 @@ export const UI_STRINGS: Record<
       seeFullProcess: 'Ver Proceso Completo',
       forBuyersLabel: 'Ruta para Compradores (7 Pasos)',
       forProducersLabel: 'Ruta para Productores (10 Fases)',
-      clickStepHint: 'Haga clic en cualquier paso para ver tiempos de respuesta (SLA) y documentos requeridos.',
+      clickStepHint: 'Haga clic en cualquier paso para ver los tiempos de respuesta y documentos requeridos.',
     },
     featuredProducts: {
       heading: 'Catálogo de Exportación',

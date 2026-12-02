@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 
 /**
- * Optimizes external image URLs (Unsplash, Google UserContent) by dynamically
- * requesting next-gen WebP/AVIF formats, optimal dimensions, and compression.
+ * Optimizes external image URLs (Unsplash, Google UserContent, Pexels, Cloudinary)
+ * by dynamically requesting next-gen WebP/AVIF formats, optimal dimensions, and compression.
  */
 export function optimizeImageUrl(url: string | undefined | null, targetWidth: number = 800): string {
   if (!url || typeof url !== 'string') return '';
@@ -25,6 +25,27 @@ export function optimizeImageUrl(url: string | undefined | null, targetWidth: nu
     } catch {
       return trimmed;
     }
+  }
+
+  // Pexels CDN optimization
+  if (trimmed.includes('images.pexels.com')) {
+    try {
+      const u = new URL(trimmed);
+      u.searchParams.set('auto', 'compress');
+      u.searchParams.set('cs', 'tinysrgb');
+      const currentW = Number(u.searchParams.get('w'));
+      if (!currentW || currentW > targetWidth) {
+        u.searchParams.set('w', String(targetWidth));
+      }
+      return u.toString();
+    } catch {
+      return trimmed;
+    }
+  }
+
+  // Cloudinary optimization
+  if (trimmed.includes('res.cloudinary.com') && trimmed.includes('/image/upload/') && !trimmed.includes('f_auto')) {
+    return trimmed.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${targetWidth},c_limit/`);
   }
 
   // Google lh3 UserContent optimization: dynamic width and modern WebP (-rw)
@@ -56,9 +77,16 @@ export const SafeImage: React.FC<SafeImageProps> = ({
 }) => {
   const [error, setError] = useState(false);
   const [loadingState, setLoadingState] = useState(Boolean(src));
+  const imgRef = useRef<HTMLImageElement>(null);
 
   const optimizedSrc = optimizeImageUrl(src, targetWidth);
   const isInvalid = !src || typeof src !== 'string' || !src.trim() || src.includes('1542838132-92c53300491e');
+
+  useEffect(() => {
+    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
+      setLoadingState(false);
+    }
+  }, [optimizedSrc]);
 
   if (isInvalid || error) {
     return (
@@ -86,6 +114,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         </div>
       )}
       <img
+        ref={imgRef}
         src={optimizedSrc}
         alt={alt}
         loading={loading}

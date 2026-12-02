@@ -149,6 +149,7 @@ type LocalizationContextType = {
   producerSteps: typeof PRODUCER_STEPS_DEFAULT;
   whyAzexbuyCustom?: any;
   whyAzerbaijanCustom?: any;
+  footerLinksCustom?: Array<{ label: Record<string, string> | string; target: string }> | null;
   cmsServices: CmsService[];
   about: AboutPageContent;
   buyersPage: PortalPageContent;
@@ -557,6 +558,7 @@ function applyContentOverrides(content: any) {
       : PRODUCER_STEPS_DEFAULT,
     whyAzexbuyCustom: content?.whyAzexbuy || null,
     whyAzerbaijanCustom: content?.whyAzerbaijan || null,
+    footerLinksCustom: Array.isArray(content?.footerLinks) && content.footerLinks.length > 0 ? content.footerLinks : null,
     about,
     buyersPage,
     producersPage,

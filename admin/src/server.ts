@@ -116,7 +116,7 @@ if (fs.existsSync(azexbuyDist)) {
   app.use(express.static(azexbuyDist));
 }
 
-app.use('/uploads', express.static(path.join(ROOT_DIR, 'uploads')));
+app.use('/uploads', express.static(path.join(ROOT_DIR, 'uploads'), { maxAge: '365d', immutable: true }));
 
 // Dynamic Multer Storage & Middleware
 const storage = multer.diskStorage({
@@ -2449,7 +2449,7 @@ app.post('/api/azexbuy/upload-image', requireAuth, (req: Request, res: Response)
 });
 
 // Serve azexbuy uploads statically
-app.use('/uploads/azexbuy', express.static(azexbuyUploadDir));
+app.use('/uploads/azexbuy', express.static(azexbuyUploadDir, { maxAge: '365d', immutable: true }));
 
 // Generic content store (products, services, steps, hero, etc.)
 app.get('/api/azexbuy/content', async (req: Request, res: Response) => {

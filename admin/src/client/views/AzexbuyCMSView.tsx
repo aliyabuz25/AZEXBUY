@@ -2476,31 +2476,31 @@ export const AzexbuyCMSView: React.FC<AzexbuyCMSViewProps> = () => {
                 icon: 'fa-regular fa-circle-check',
                 title: { AZ: 'Yoxlanılmış Təchizatçılar', EN: 'Verified Suppliers', TR: 'Doğrulanmış Tedarikçiler', RU: 'Проверенные поставщики', AR: '', ES: '' },
                 desc: { AZ: 'Yalnız etibarlı Azərbaycan istehsalçıları ilə işləyirik.', EN: 'We work only with trusted Azerbaijani manufacturers.', TR: 'Yalnızca güvenilir Azerbaycan üreticileriyle çalışıyoruz.', RU: 'Мы работаем только с проверенными производителями Азербайджана.', AR: '', ES: '' },
-                metric: '250+ Certified Facilities'
+                metric: { AZ: '250+ Sertifikatlı Müəssisə', EN: '250+ Certified Facilities', TR: '250+ Akredite Tesis', RU: '250+ сертифицированных предприятий', AR: '250+ منشأة معتمدة', ES: '250+ Instalaciones Certificadas' }
               },
               {
                 icon: 'fa-solid fa-globe',
                 title: { AZ: 'Qlobal Alıcı Çıxışı', EN: 'Global Buyer Access', TR: 'Küresel Alıcı Erişimi', RU: 'Доступ к глобальным покупателям', AR: '', ES: '' },
                 desc: { AZ: 'Sizi beynəlxalq satınalma şəbəkələri ilə əlaqələndiririk.', EN: 'We connect you with international procurement networks.', TR: 'Sizi uluslararası satın alma ağlarıyla buluşturuyoruz.', RU: 'Мы связываем вас с международными сетями закупок.', AR: '', ES: '' },
-                metric: '42 Export Destinations'
+                metric: { AZ: '42 İxrac Bazarı', EN: '42 Export Destinations', TR: '42 İhracat Pazarı', RU: '42 направления экспорта', AR: '42 وجهة تصدير', ES: '42 Destinos de Exportación' }
               },
               {
                 icon: 'fa-solid fa-chart-line',
                 title: { AZ: 'Bazar Analitikası', EN: 'Market Intelligence', TR: 'Pazar Analitiği', RU: 'Рыночная аналитика', AR: '', ES: '' },
                 desc: { AZ: 'Daha dəqiq qərarlar üçün məlumat əsaslı təhlillər.', EN: 'Data-driven insights for better decisions.', TR: 'Daha isabetli kararlar için veri odaklı analizler.', RU: 'Аналитика на основе данных для точных решений.', AR: '', ES: '' },
-                metric: 'HS-6 Tariff & Route Data'
+                metric: { AZ: 'HS-6 Tarif və Marşrut Məlumatları', EN: 'HS-6 Tariff & Route Data', TR: 'HS-6 Tarife Veritabanı', RU: 'База тарифов HS-6', AR: 'قاعدة بيانات التعرفة HS-6', ES: 'Datos de Aranceles HS-6' }
               },
               {
                 icon: 'fa-regular fa-clipboard',
                 title: { AZ: 'Tam İxrac İdarəetməsi', EN: 'End-to-End Export', TR: 'Uçtan Uca İhracat Yönetimi', RU: 'Полное управление экспортом', AR: '', ES: '' },
                 desc: { AZ: 'Tədarükdən çatdırılmaya qədər bütün prosesi idarə edirik.', EN: 'From sourcing to delivery, we manage the process.', TR: 'Tedarikten teslimata kadar tüm süreci yönetiyoruz.', RU: 'От закупки до поставки — мы управляем всем процессом.', AR: '', ES: '' },
-                metric: 'Incoterms 2020 Desk'
+                metric: { AZ: 'Incoterms 2020 Masası', EN: 'Incoterms 2020 Desk', TR: 'Incoterms 2020 Masası', RU: 'Стол Incoterms 2020', AR: 'مكتب Incoterms 2020', ES: 'Mesa Incoterms 2020' }
               },
               {
                 icon: 'fa-solid fa-truck',
                 title: { AZ: 'Beynəlxalq Logistika', EN: 'International Logistics', TR: 'Uluslararası Lojistik', RU: 'Международная логистика', AR: '', ES: '' },
                 desc: { AZ: 'Etibarlı və səmərəli multimodal nəqliyyat həlləri.', EN: 'Reliable and efficient multimodal transport solutions.', TR: 'Güvenilir ve verimli çok modlu taşımacılık çözümleri.', RU: 'Надежные и эффективные мультимодальные транспортные решения.', AR: '', ES: '' },
-                metric: 'Middle Corridor Hub'
+                metric: { AZ: 'Orta Dəhliz Tranzit Mərkəzi', EN: 'Middle Corridor Hub', TR: 'Orta Koridor Transit Merkezi', RU: 'Хаб Среднего коридора', AR: 'مركز الممر الأوسط', ES: 'Hub del Corredor Medio' }
               }
             ];
 
@@ -2523,7 +2523,7 @@ export const AzexbuyCMSView: React.FC<AzexbuyCMSViewProps> = () => {
                 icon: 'fa-solid fa-circle-check',
                 title: { AZ: 'Yeni Üstünlük', EN: 'New Advantage', TR: 'Yeni Avantaj', RU: 'Новое преимущество', AR: '', ES: '' },
                 desc: { AZ: 'Üstünlük haqqında qısa təsvir', EN: 'Description of advantage', TR: '', RU: '', AR: '', ES: '' },
-                metric: '100% Quality'
+                metric: { AZ: '100% Keyfiyyət', EN: '100% Quality', TR: '100% Kalite', RU: '100% Качество', AR: '', ES: '' }
               };
               updateWhyItems([...curItems, newCard]);
             };
@@ -2534,17 +2534,21 @@ export const AzexbuyCMSView: React.FC<AzexbuyCMSViewProps> = () => {
               }
             };
 
-            const setWhyItemField = (index: number, fld: 'icon' | 'metric', val: string) => {
+            const setWhyItemField = (index: number, fld: 'icon', val: string) => {
               const copy = [...curItems];
               copy[index] = { ...copy[index], [fld]: val };
               updateWhyItems(copy);
             };
 
-            const setWhyItemLoc = (index: number, fld: 'title' | 'desc', loc: string, val: string) => {
+            const setWhyItemLoc = (index: number, fld: 'title' | 'desc' | 'metric', loc: string, val: string) => {
               const copy = [...curItems];
+              const existing = copy[index][fld];
+              const baseObj = typeof existing === 'string'
+                ? { AZ: existing, EN: existing, TR: existing, RU: existing, AR: existing, ES: existing }
+                : (existing || {});
               copy[index] = {
                 ...copy[index],
-                [fld]: { ...(copy[index][fld] || {}), [loc]: val }
+                [fld]: { ...baseObj, [loc]: val }
               };
               updateWhyItems(copy);
             };
@@ -2589,22 +2593,39 @@ export const AzexbuyCMSView: React.FC<AzexbuyCMSViewProps> = () => {
                         </button>
                       </div>
 
-                      {/* İkon Dropdown və Metrik */}
+                      {/* İkon Dropdown */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <IconPickerDropdown
                           label="İkon (FontAwesome)"
                           value={item.icon || 'fa-solid fa-circle-check'}
                           onChange={(ic) => setWhyItemField(i, 'icon', ic)}
                         />
-                        <div>
-                          <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 font-mono">Metrik / Etiket</label>
-                          <input
-                            type="text"
-                            value={item.metric || ''}
-                            onChange={(e) => setWhyItemField(i, 'metric', e.target.value)}
-                            placeholder="məs: 250+ Certified Facilities"
-                            className="w-full h-8 text-xs bg-white border border-slate-200 px-2.5 rounded-sm focus:outline-none focus:border-[#0f3156]"
-                          />
+                      </div>
+
+                      {/* Yaşıl Mətn / Metrik (6 Dil) */}
+                      <div>
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-700 uppercase mb-1 font-mono">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+                          Yaşıl Yazı / Metrik Etiketi (6 Dil)
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                          {LOCALES.map(loc => {
+                            const metricVal = typeof item.metric === 'string'
+                              ? item.metric
+                              : (item.metric?.[loc] || '');
+                            return (
+                              <div key={loc} className="flex items-center gap-1.5 bg-emerald-50/40 border border-emerald-200 rounded px-2 py-1">
+                                <span className="text-[9px] font-bold text-emerald-600 font-mono w-4">{loc}</span>
+                                <input
+                                  type="text"
+                                  value={metricVal}
+                                  onChange={(e) => setWhyItemLoc(i, 'metric', loc, e.target.value)}
+                                  placeholder={`Yaşıl mətn (${loc})`}
+                                  className="w-full text-xs bg-transparent focus:outline-none text-emerald-900 font-medium"
+                                />
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
 
@@ -3270,11 +3291,136 @@ export const AzexbuyCMSView: React.FC<AzexbuyCMSViewProps> = () => {
               </div>
 
               <MultiLocF label="Açıqlama (Brand mandate)" strKey="footer.description" multi locData={locData} onChange={handleMultiLocChange} />
+              <MultiLocF label='Alt Rozet ("Sovereign Trade & Sourcing Infrastructure Consortium")' strKey="footer.consortiumBadge" locData={locData} onChange={handleMultiLocChange} />
               <MultiLocF label="HQ Başlığı" strKey="footer.hqTitle" locData={locData} onChange={handleMultiLocChange} />
               <MultiLocF label="HQ Ünvanı" strKey="footer.hqAddress" multi locData={locData} onChange={handleMultiLocChange} />
               <MultiLocF label='"Sürətli Keçidlər" Başlığı' strKey="footer.quickLinks" locData={locData} onChange={handleMultiLocChange} />
               <MultiLocF label='"Uyğunluq" Başlığı' strKey="footer.complianceTitle" locData={locData} onChange={handleMultiLocChange} />
+              <MultiLocF label='Alt Keçid 1 ("Middle Corridor Transit Data")' strKey="footer.corridorLink" locData={locData} onChange={handleMultiLocChange} />
+              <MultiLocF label='Alt Keçid 2 ("Bizimlə Əlaqə")' strKey="footer.contactUs" locData={locData} onChange={handleMultiLocChange} />
               <MultiLocF label="Copyright Mətni" strKey="footer.rights" multi locData={locData} onChange={handleMultiLocChange} />
+
+              {/* Ana Bölümler / Platforma Bölmələri Linkləri */}
+              {(() => {
+                const DEFAULT_FOOTER_LINKS = [
+                  { label: { AZ: 'Alıcılar üçün — RFQ Tədarük Masası', EN: 'For Buyers — RFQ Sourcing Desk', TR: 'Alıcılar İçin — RFQ Tedarik Masası', RU: 'Покупателям — RFQ Служба', AR: '', ES: '' }, target: 'buyers' },
+                  { label: { AZ: 'İstehsalçılar üçün — İxrac Qeydiyyatı', EN: 'For Producers — Export Onboarding', TR: 'Üreticiler İçin — İhracat Kaydı', RU: 'Производителям — Экспорт', AR: '', ES: '' }, target: 'producers' },
+                  { label: { AZ: 'Məhsullar — Milli HS-6 Kataloq', EN: 'Products — National HS-6 Catalog', TR: 'Ürünler — Ulusal HS-6 Katalog', RU: 'Продукция — Каталог HS-6', AR: '', ES: '' }, target: 'products' },
+                  { label: { AZ: 'Xidmətlər — İxrac Departamenti', EN: 'Services — Outsourced Export Dept.', TR: 'Hizmetler — Dış Kaynaklı İhracat', RU: 'Услуги — Экспортный отдел', AR: '', ES: '' }, target: 'services' },
+                  { label: { AZ: 'Məqalələr — Ticarət Analitikası', EN: 'Articles — Trade Intelligence & Reports', TR: 'Makaleler — Ticaret Analitiği', RU: 'Статьи — Торговая аналитика', AR: '', ES: '' }, target: 'insights' },
+                ];
+                const curFooterLinks = Array.isArray(content.footerLinks) && content.footerLinks.length > 0
+                  ? content.footerLinks
+                  : DEFAULT_FOOTER_LINKS;
+                const updateFooterLinks = (next: any[]) => {
+                  setContent((p: any) => ({ ...p, footerLinks: next }));
+                };
+                const setLinkTarget = (idx: number, val: string) => {
+                  const copy = [...curFooterLinks];
+                  copy[idx] = { ...copy[idx], target: val };
+                  updateFooterLinks(copy);
+                };
+                const setLinkLabel = (idx: number, loc: string, val: string) => {
+                  const copy = [...curFooterLinks];
+                  const existing = copy[idx].label;
+                  const base = typeof existing === 'string'
+                    ? { AZ: existing, EN: existing, TR: existing, RU: existing, AR: existing, ES: existing }
+                    : (existing || {});
+                  copy[idx] = { ...copy[idx], label: { ...base, [loc]: val } };
+                  updateFooterLinks(copy);
+                };
+                const addFooterLink = () => {
+                  updateFooterLinks([
+                    ...curFooterLinks,
+                    { label: { AZ: 'Yeni Keçid', EN: 'New Link', TR: 'Yeni Bağlantı', RU: 'Новая ссылка', AR: '', ES: '' }, target: 'about' }
+                  ]);
+                };
+                const removeFooterLink = (idx: number) => {
+                  updateFooterLinks(curFooterLinks.filter((_: any, i: number) => i !== idx));
+                };
+                return (
+                  <div className="mt-4 pt-4 border-t border-slate-200 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-xs font-bold text-slate-800">Əsas Bölmələr / Ana Bölümler Linkləri</h3>
+                        <p className="text-[11px] text-slate-500">
+                          Footer-dəki bölmə linklərinin adlarını (6 dildə) və hədəf səhifələrini (və ya xarici URL-lərini) tənzimləyin.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={addFooterLink}
+                        className="h-7 px-3 flex items-center gap-1.5 text-xs font-bold rounded-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Yeni Link
+                      </button>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {curFooterLinks.map((lnk: any, i: number) => (
+                        <div key={i} className="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-slate-700">Link #{i + 1}</span>
+                            <div className="flex items-center gap-2 flex-1 max-w-md">
+                              <select
+                                value={['home','buyers','producers','products','services','how-it-works','insights','about','contact'].includes(lnk.target) ? lnk.target : '__custom__'}
+                                onChange={(e) => {
+                                  if (e.target.value !== '__custom__') setLinkTarget(i, e.target.value);
+                                }}
+                                className="h-7 text-xs bg-white border border-slate-200 rounded px-2 text-slate-700"
+                              >
+                                <option value="buyers">Daxili: Alıcılar (buyers)</option>
+                                <option value="producers">Daxili: İstehsalçılar (producers)</option>
+                                <option value="products">Daxili: Məhsullar (products)</option>
+                                <option value="services">Daxili: Xidmətlər (services)</option>
+                                <option value="how-it-works">Daxili: Necə İşləyir (how-it-works)</option>
+                                <option value="insights">Daxili: Məqalələr (insights)</option>
+                                <option value="about">Daxili: Haqqımızda (about)</option>
+                                <option value="contact">Daxili: Əlaqə (contact)</option>
+                                <option value="home">Daxili: Ana Səhifə (home)</option>
+                                <option value="__custom__">Xarici / Xüsusi URL</option>
+                              </select>
+                              <input
+                                type="text"
+                                value={lnk.target || ''}
+                                onChange={(e) => setLinkTarget(i, e.target.value)}
+                                placeholder="buyers və ya https://..."
+                                className="flex-1 h-7 text-xs bg-white border border-slate-200 rounded px-2 font-mono text-slate-700"
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => removeFooterLink(i)}
+                              className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors cursor-pointer"
+                              title="Linki Sil"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                            {LOCALES.map(loc => {
+                              const lblVal = typeof lnk.label === 'string' ? lnk.label : (lnk.label?.[loc] || '');
+                              return (
+                                <div key={loc} className="flex items-center gap-1.5 bg-white border border-slate-200 rounded px-2 py-1">
+                                  <span className="text-[9px] font-bold text-slate-400 font-mono w-4">{loc}</span>
+                                  <input
+                                    type="text"
+                                    value={lblVal}
+                                    onChange={(e) => setLinkLabel(i, loc, e.target.value)}
+                                    placeholder={`Link mətni (${loc})`}
+                                    className="w-full text-xs bg-transparent focus:outline-none text-slate-800"
+                                  />
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+
               <SaveBar onSave={async () => { await saveStrings(locData); await saveContent(content); }} saving={saving} saved={saved} />
             </>
           )}

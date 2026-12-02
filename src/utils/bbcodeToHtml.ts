@@ -25,7 +25,7 @@ export function bbcodeToHtml(input: string): string {
       '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#0075D5;text-decoration:underline;font-weight:500">$1</a>')
     // Image
     .replace(/\[img\]([\s\S]*?)\[\/img\]/gi,
-      '<img src="$1" alt="" style="max-width:100%;height:auto;border-radius:6px;margin:.4em 0;display:block" />')
+      '<img src="$1" alt="" loading="lazy" decoding="async" style="max-width:100%;height:auto;border-radius:6px;margin:.4em 0;display:block" />')
     // Quote
     .replace(/\[quote=([^\]]+)\]([\s\S]*?)\[\/quote\]/gi,
       '<blockquote style="border-left:4px solid #00243E;margin:1em 0;padding:.6em 1em;background:#D4E9F4;border-radius:0 6px 6px 0;color:#00243E"><strong>$1:</strong><br>$2</blockquote>')

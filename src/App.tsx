@@ -402,6 +402,7 @@ export default function App() {
     social,
     whyAzexbuyCustom,
     whyAzerbaijanCustom,
+    footerLinksCustom,
     categoryImages,
     categoryCounts,
   } = useLocalization();
@@ -456,7 +457,9 @@ export default function App() {
         icon: it.icon || 'fa-solid fa-circle-check',
         title: getLocalizedText(it.title, locale) || it.title?.AZ || it.title?.EN || '',
         desc: getLocalizedText(it.desc, locale) || it.desc?.AZ || it.desc?.EN || '',
-        metric: it.metric || '',
+        metric: typeof it.metric === 'string'
+          ? it.metric
+          : (getLocalizedText(it.metric, locale) || it.metric?.AZ || it.metric?.EN || ''),
       }));
     }
     const fallbackIcons = [
@@ -927,7 +930,7 @@ export default function App() {
               data-purpose="process-pipeline"
             >
               <div className="custom-container">
-                <div className="flex flex-col lg:flex-row gap-8 items-start">
+                <div className="flex flex-col lg:flex-row gap-8 items-start lg:items-center">
                   {/* Left Side Intro */}
                   <div className="lg:w-1/4 shrink-0">
                     <h2 className="text-2xl font-extrabold text-brandNavy mb-2">
@@ -1085,10 +1088,11 @@ export default function App() {
                               #{selectedStepInfo.step.number}
                             </span>
                             <span>{selectedStepInfo.step.authority}</span>
-                            <span>·</span>
-                            <span className="text-brandGreen tabular-nums font-semibold">
-                              SLA: {selectedStepInfo.step.sla}
-                            </span>
+                            {selectedStepInfo.step.sla && (
+                              <span className="text-brandGreen tabular-nums font-semibold">
+                                {selectedStepInfo.step.sla}
+                              </span>
+                            )}
                           </div>
                           <h4 className="text-sm font-extrabold text-slate-900 mt-1">
                             {getLocalizedText(selectedStepInfo.step.detailTitle, locale)}
@@ -1396,7 +1400,7 @@ export default function App() {
               </div>
               <p className="text-slate-400 leading-relaxed">{t.footer.description}</p>
               <div className="text-[11px] text-slate-400 pt-1">
-                <span>Sovereign Trade & Sourcing Infrastructure Consortium</span>
+                <span>{(t.footer as any).consortiumBadge || 'Sovereign Trade & Sourcing Infrastructure Consortium'}</span>
               </div>
             </div>
 
@@ -1406,51 +1410,52 @@ export default function App() {
                 {t.footer.quickLinks}
               </h4>
               <ul className="space-y-2 text-slate-400">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setActiveView('buyers')}
-                    className="hover:text-white cursor-pointer"
-                  >
-                    {t.nav.forBuyers} — RFQ Sourcing Desk
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setActiveView('producers')}
-                    className="hover:text-white cursor-pointer"
-                  >
-                    {t.nav.forProducers} — Export Onboarding
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setActiveView('products')}
-                    className="hover:text-white cursor-pointer"
-                  >
-                    {t.nav.products} — National HS-6 Catalog
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setActiveView('services')}
-                    className="hover:text-white cursor-pointer"
-                  >
-                    {t.nav.services} — Outsourced Export Dept.
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setActiveView('insights')}
-                    className="hover:text-white cursor-pointer"
-                  >
-                    Articles — Trade Intelligence & Reports
-                  </button>
-                </li>
+                {(footerLinksCustom && footerLinksCustom.length > 0
+                  ? footerLinksCustom
+                  : [
+                      { label: `${t.nav.forBuyers} — RFQ Sourcing Desk`, target: 'buyers' },
+                      { label: `${t.nav.forProducers} — Export Onboarding`, target: 'producers' },
+                      { label: `${t.nav.products} — National HS-6 Catalog`, target: 'products' },
+                      { label: `${t.nav.services} — Outsourced Export Dept.`, target: 'services' },
+                      { label: 'Articles — Trade Intelligence & Reports', target: 'insights' },
+                    ]
+                ).map((link, idx) => {
+                  const text = typeof link.label === 'string'
+                    ? link.label
+                    : (getLocalizedText(link.label, locale) || link.label?.AZ || link.label?.EN || '');
+                  const target = (link.target || '').trim();
+                  const isExternal = /^https?:\/\//i.test(target) || target.startsWith('mailto:') || target.startsWith('tel:');
+                  const internalViews: ViewMode[] = ['home', 'buyers', 'producers', 'products', 'services', 'how-it-works', 'insights', 'about', 'contact'];
+                  const isInternalView = internalViews.includes(target as ViewMode);
+                  return (
+                    <li key={idx}>
+                      {isExternal ? (
+                        <a
+                          href={target}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="hover:text-white transition-colors"
+                        >
+                          {text}
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isInternalView) {
+                              setActiveView(target as ViewMode);
+                            } else if (target.startsWith('/')) {
+                              window.location.href = target;
+                            }
+                          }}
+                          className="hover:text-white cursor-pointer text-left"
+                        >
+                          {text}
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
 
@@ -1504,7 +1509,7 @@ export default function App() {
                   onClick={() => setActiveView('insights')}
                   className="hover:text-slate-300 cursor-pointer transition-colors"
                 >
-                  Middle Corridor Transit Data
+                  {(t.footer as any).corridorLink || 'Middle Corridor Transit Data'}
                 </button>
                 <span>·</span>
                 <button
