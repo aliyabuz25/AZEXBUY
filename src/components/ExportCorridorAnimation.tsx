@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import * as THREE from 'three';
 import { Locale } from '../types';
 import {
   AZERBAIJAN_PATH,
@@ -12,640 +13,793 @@ interface ExportCorridorAnimationProps {
   locale: Locale;
 }
 
-type Vec2 = [number, number];
+const WORLD_SCALE = 0.05; // 1440 -> 72 units wide, 700 -> 35 units deep
 
-// Quadratic Bezier evaluation + tangent
-function quadPoint(p0: Vec2, p1: Vec2, p2: Vec2, t: number): Vec2 {
-  const u = 1 - t;
-  return [
-    u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0],
-    u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1],
-  ];
+function toWorld(pt: [number, number], y = 0): THREE.Vector3 {
+  return new THREE.Vector3(
+    (pt[0] - MAP_WIDTH / 2) * WORLD_SCALE,
+    y,
+    (pt[1] - MAP_HEIGHT / 2) * WORLD_SCALE
+  );
 }
 
-function quadTangent(p0: Vec2, p1: Vec2, p2: Vec2, t: number): number {
-  const dx = 2 * (1 - t) * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
-  const dy = 2 * (1 - t) * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
-  return Math.atan2(dy, dx);
+// Parse simple M/L/Z SVG path into THREE.Shape polygons in world XZ coordinates
+function parseSvgToShapes(d: string): THREE.Shape[] {
+  const shapes: THREE.Shape[] = [];
+  const subpaths = d.split('M').filter(Boolean);
+  for (const sub of subpaths) {
+    const clean = sub.replace(/Z/g, '').trim();
+    const pairs = clean.split('L').map((p) => p.split(',').map(Number));
+    if (pairs.length < 3) continue;
+    const shape = new THREE.Shape();
+    pairs.forEach(([px, py], idx) => {
+      if (!Number.isFinite(px) || !Number.isFinite(py)) return;
+      const wx = (px - MAP_WIDTH / 2) * WORLD_SCALE;
+      const wy = -(py - MAP_HEIGHT / 2) * WORLD_SCALE; // rotated -PI/2 on X maps shape Y -> -Z
+      if (idx === 0) shape.moveTo(wx, wy);
+      else shape.lineTo(wx, wy);
+    });
+    shape.closePath();
+    shapes.push(shape);
+  }
+  return shapes;
 }
 
-// Multi-segment polyline interpolation with uniform speed
-function samplePolyline(pts: Vec2[], t: number): { pos: Vec2; angle: number } {
-  if (pts.length < 2) return { pos: pts[0] || [0, 0], angle: 0 };
-  const segLens: number[] = [];
-  let total = 0;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const dx = pts[i + 1][0] - pts[i][0];
-    const dy = pts[i + 1][1] - pts[i][1];
-    const len = Math.hypot(dx, dy);
-    segLens.push(len);
-    total += len;
-  }
-  let target = Math.max(0, Math.min(1, t)) * total;
-  for (let i = 0; i < segLens.length; i++) {
-    if (target <= segLens[i] || i === segLens.length - 1) {
-      const localT = segLens[i] > 0 ? target / segLens[i] : 0;
-      const x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * localT;
-      const y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * localT;
-      const angle = Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]);
-      return { pos: [x, y], angle };
-    }
-    target -= segLens[i];
-  }
-  return { pos: pts[pts.length - 1], angle: 0 };
+// ── 3D WIDE-BODY CARGO AIRCRAFT BUILDER ───────────────────────────────────────
+function createCargoPlane3D(accentColor: number): THREE.Group {
+  const group = new THREE.Group();
+
+  const whiteMat = new THREE.MeshStandardMaterial({
+    color: 0xf8fafc,
+    roughness: 0.28,
+    metalness: 0.15,
+  });
+  const bellyMat = new THREE.MeshStandardMaterial({
+    color: 0xe2e8f0,
+    roughness: 0.4,
+    metalness: 0.2,
+  });
+  const navyMat = new THREE.MeshStandardMaterial({
+    color: 0x00243e,
+    roughness: 0.35,
+    metalness: 0.2,
+  });
+  const accentMat = new THREE.MeshStandardMaterial({
+    color: accentColor,
+    roughness: 0.3,
+    metalness: 0.2,
+  });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x0f172a,
+    roughness: 0.1,
+    metalness: 0.85,
+  });
+
+  // Main Fuselage (aligned along +Z forward)
+  const fuselageGeo = new THREE.CylinderGeometry(0.16, 0.14, 1.55, 16);
+  fuselageGeo.rotateX(Math.PI / 2);
+  const fuselage = new THREE.Mesh(fuselageGeo, whiteMat);
+  fuselage.castShadow = true;
+  group.add(fuselage);
+
+  // Nose Cone
+  const noseGeo = new THREE.ConeGeometry(0.16, 0.42, 16);
+  noseGeo.rotateX(Math.PI / 2);
+  const nose = new THREE.Mesh(noseGeo, whiteMat);
+  nose.position.z = 0.98;
+  nose.castShadow = true;
+  group.add(nose);
+
+  // Cockpit Windshield Band
+  const glassGeo = new THREE.BoxGeometry(0.18, 0.07, 0.14);
+  const glass = new THREE.Mesh(glassGeo, glassMat);
+  glass.position.set(0, 0.085, 0.82);
+  group.add(glass);
+
+  // Tail Cone
+  const tailConeGeo = new THREE.ConeGeometry(0.14, 0.45, 16);
+  tailConeGeo.rotateX(-Math.PI / 2);
+  const tailCone = new THREE.Mesh(tailConeGeo, bellyMat);
+  tailCone.position.z = -0.98;
+  tailCone.castShadow = true;
+  group.add(tailCone);
+
+  // Swept Main Wings (ExtrudeShape)
+  const makeWing = (side: 1 | -1) => {
+    const ws = new THREE.Shape();
+    ws.moveTo(0, 0.28);
+    ws.lineTo(side * 1.18, -0.34);
+    ws.lineTo(side * 1.18, -0.5);
+    ws.lineTo(0, -0.18);
+    ws.closePath();
+
+    const wGeo = new THREE.ExtrudeGeometry(ws, {
+      depth: 0.032,
+      bevelEnabled: true,
+      bevelThickness: 0.01,
+      bevelSize: 0.01,
+      bevelSegments: 2,
+    });
+    wGeo.rotateX(Math.PI / 2);
+    const wing = new THREE.Mesh(wGeo, whiteMat);
+    wing.position.set(0, 0.01, 0.08);
+    wing.rotation.z = side * 0.06; // subtle dihedral
+    wing.castShadow = true;
+    group.add(wing);
+
+    // Winglet tip
+    const wlGeo = new THREE.BoxGeometry(0.025, 0.15, 0.14);
+    const wl = new THREE.Mesh(wlGeo, accentMat);
+    wl.position.set(side * 1.17, 0.12, -0.34);
+    wl.rotation.z = -side * 0.22;
+    wl.castShadow = true;
+    group.add(wl);
+
+    // Two Under-wing Turbine Pods per wing
+    [0.44, 0.78].forEach((offset, i) => {
+      const podGeo = new THREE.CylinderGeometry(0.055, 0.048, 0.28, 12);
+      podGeo.rotateX(Math.PI / 2);
+      const pod = new THREE.Mesh(podGeo, navyMat);
+      pod.position.set(side * offset, -0.06, 0.1 - i * 0.16);
+      pod.castShadow = true;
+      group.add(pod);
+    });
+  };
+  makeWing(1);
+  makeWing(-1);
+
+  // Vertical Tail Fin
+  const finShape = new THREE.Shape();
+  finShape.moveTo(0, 0);
+  finShape.lineTo(-0.34, 0);
+  finShape.lineTo(-0.5, 0.42);
+  finShape.lineTo(-0.24, 0.42);
+  finShape.closePath();
+  const finGeo = new THREE.ExtrudeGeometry(finShape, {
+    depth: 0.03,
+    bevelEnabled: false,
+  });
+  finGeo.rotateY(Math.PI / 2);
+  const fin = new THREE.Mesh(finGeo, navyMat);
+  fin.position.set(-0.015, 0.09, -0.72);
+  fin.castShadow = true;
+  group.add(fin);
+
+  // Accent Stripe on Tail Fin
+  const stripeGeo = new THREE.BoxGeometry(0.036, 0.1, 0.2);
+  const stripe = new THREE.Mesh(stripeGeo, accentMat);
+  stripe.position.set(0, 0.36, -0.99);
+  stripe.rotation.x = 0.35;
+  group.add(stripe);
+
+  // Horizontal Tailplanes
+  const hStabGeo = new THREE.BoxGeometry(0.84, 0.025, 0.18);
+  const hStab = new THREE.Mesh(hStabGeo, whiteMat);
+  hStab.position.set(0, 0.06, -0.98);
+  hStab.castShadow = true;
+  group.add(hStab);
+
+  group.scale.setScalar(1.05);
+  return group;
+}
+
+// ── 3D ARTICULATED SEMI-TRUCK (TIR) BUILDER ───────────────────────────────────
+interface TruckRig {
+  tractor: THREE.Group;
+  trailer: THREE.Group;
+}
+
+function createCargoTruck3D(accentColor: number): TruckRig {
+  const tractor = new THREE.Group();
+  const trailer = new THREE.Group();
+
+  const cabMat = new THREE.MeshStandardMaterial({
+    color: 0x00243e,
+    roughness: 0.32,
+    metalness: 0.25,
+  });
+  const whiteMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.25,
+    metalness: 0.08,
+  });
+  const accentMat = new THREE.MeshStandardMaterial({
+    color: accentColor,
+    roughness: 0.32,
+    metalness: 0.18,
+  });
+  const darkMat = new THREE.MeshStandardMaterial({
+    color: 0x0f172a,
+    roughness: 0.7,
+    metalness: 0.1,
+  });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x1e293b,
+    roughness: 0.08,
+    metalness: 0.9,
+  });
+
+  const wheelGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.055, 12);
+  wheelGeo.rotateZ(Math.PI / 2);
+
+  // Tractor Chassis & Cab-Over Body (aligned along +Z)
+  const cabBody = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.3), cabMat);
+  cabBody.position.set(0, 0.2, 0.06);
+  cabBody.castShadow = true;
+  tractor.add(cabBody);
+
+  // Roof Aerodynamic Spoiler
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.22), whiteMat);
+  roof.position.set(0, 0.36, 0.03);
+  roof.castShadow = true;
+  tractor.add(roof);
+
+  // Cab Windshield
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.11, 0.02), glassMat);
+  windshield.position.set(0, 0.25, 0.21);
+  tractor.add(windshield);
+
+  // Front Grille Accent
+  const grille = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.09, 0.02), accentMat);
+  grille.position.set(0, 0.13, 0.21);
+  tractor.add(grille);
+
+  // Tractor Chassis Frame
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.45), darkMat);
+  frame.position.set(0, 0.08, -0.02);
+  tractor.add(frame);
+
+  // Tractor Wheels (4 wheels)
+  [
+    [-0.14, 0.12],
+    [0.14, 0.12],
+    [-0.14, -0.15],
+    [0.14, -0.15],
+  ].forEach(([wx, wz]) => {
+    const w = new THREE.Mesh(wheelGeo, darkMat);
+    w.position.set(wx, 0.075, wz);
+    tractor.add(w);
+  });
+
+  // 40ft Articulated Container Trailer (centered around origin, towed behind tractor)
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.32, 0.92), whiteMat);
+  box.position.set(0, 0.25, 0);
+  box.castShadow = true;
+  box.receiveShadow = true;
+  trailer.add(box);
+
+  // Brand Emerald Side Stripe along trailer
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.302, 0.085, 0.84), accentMat);
+  stripe.position.set(0, 0.22, 0);
+  trailer.add(stripe);
+
+  // Navy Top Header Bar on Trailer
+  const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.302, 0.045, 0.92), cabMat);
+  topBar.position.set(0, 0.39, 0);
+  trailer.add(topBar);
+
+  // Trailer Underbody & Axles
+  const tFrame = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.86), darkMat);
+  tFrame.position.set(0, 0.08, 0);
+  trailer.add(tFrame);
+
+  [-0.22, -0.35].forEach((wz) => {
+    [-0.145, 0.145].forEach((wx) => {
+      const w = new THREE.Mesh(wheelGeo, darkMat);
+      w.position.set(wx, 0.075, wz);
+      trailer.add(w);
+    });
+  });
+
+  tractor.scale.setScalar(1.05);
+  trailer.scale.setScalar(1.05);
+  return { tractor, trailer };
+}
+
+// ── 3D CONTAINER SHIP BUILDER ─────────────────────────────────────────────────
+function createContainerShip3D(): THREE.Group {
+  const group = new THREE.Group();
+
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0x00243e, roughness: 0.4, metalness: 0.2 });
+  const deckMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+  const cColors = [0x00b58d, 0x0075d5, 0xf59e0b, 0x334155];
+
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 1.05), hullMat);
+  hull.position.y = 0.07;
+  hull.castShadow = true;
+  group.add(hull);
+
+  // Tapered Bow
+  const bowGeo = new THREE.ConeGeometry(0.18, 0.34, 4);
+  bowGeo.rotateY(Math.PI / 4);
+  bowGeo.rotateX(Math.PI / 2);
+  bowGeo.scale(1.25, 0.52, 1);
+  const bow = new THREE.Mesh(bowGeo, hullMat);
+  bow.position.set(0, 0.07, 0.68);
+  bow.castShadow = true;
+  group.add(bow);
+
+  // Bridge Superstructure at Stern
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.18), deckMat);
+  bridge.position.set(0, 0.24, -0.38);
+  bridge.castShadow = true;
+  group.add(bridge);
+
+  // Stacked 3D ISO Containers on Deck
+  [-0.12, 0.12, 0.34].forEach((cz, idx) => {
+    const cMat = new THREE.MeshStandardMaterial({
+      color: cColors[idx % cColors.length],
+      roughness: 0.4,
+    });
+    const container = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.2), cMat);
+    container.position.set(0, 0.2, cz);
+    container.castShadow = true;
+    group.add(container);
+  });
+
+  group.scale.setScalar(0.95);
+  return group;
 }
 
 export const ExportCorridorAnimation: React.FC<ExportCorridorAnimationProps> = ({ locale }) => {
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const labelRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d', { alpha: false });
-    if (!ctx) return;
+    const wrapper = wrapperRef.current;
+    if (!canvas || !wrapper) return;
 
-    // Pre-compile all real geographic Path2Ds for crisp 60fps performance
-    const countryPaths = EURASIA_COUNTRY_PATHS.map((d) => new Path2D(d));
-    const azPath = new Path2D(AZERBAIJAN_PATH);
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      return;
+    }
 
-    const labels = {
-      baku: locale === 'TR' ? 'BAKÜ · AZERBAYCAN' : locale === 'RU' ? 'БАКУ · АЗЕРБАЙДЖАН' : 'BAKI · AZƏRBAYCAN',
-      london: locale === 'TR' ? 'Londra · Birleşik Krallık' : locale === 'RU' ? 'Лондон · ЕС / UK' : 'London · UK',
-      frankfurt: locale === 'TR' ? 'Frankfurt · AB' : locale === 'RU' ? 'Франкфурт · ЕС' : 'Frankfurt · EU',
-      mersin: locale === 'TR' ? 'Mersin · Türkiye' : locale === 'RU' ? 'Мерсин · Турция' : locale === 'AZ' ? 'Mersin · Türkiyə' : 'Mersin · Turkey',
-      dubai: locale === 'TR' ? 'Dubai · Körfez' : locale === 'RU' ? 'Дубай · ОАЭ' : locale === 'AZ' ? 'Dubay · Körfəz' : 'Dubai · UAE',
-      almaty: locale === 'TR' ? 'Almatı · Orta Asya' : locale === 'RU' ? 'Алматы · Ц. Азия' : locale === 'AZ' ? 'Almatı · M. Asiya' : 'Almaty · C. Asia',
-      shanghai: locale === 'TR' ? 'Şanghay · Çin' : locale === 'RU' ? 'Шанхай · Китай' : locale === 'AZ' ? 'Şanxay · Çin' : 'Shanghai · China',
-      moscow: locale === 'TR' ? 'Moskova · Kuzey' : locale === 'RU' ? 'Москва · Север' : locale === 'AZ' ? 'Moskva · Şimal' : 'Moscow · North',
-      mumbai: locale === 'TR' ? 'Mumbai · Hindistan' : locale === 'RU' ? 'Мумбаи · Индия' : locale === 'AZ' ? 'Mumbay · Hindistan' : 'Mumbai · India',
-    };
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
 
-    const baku = MAP_COORDS.baku;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xffffff);
+    scene.fog = new THREE.Fog(0xffffff, 48, 88);
 
-    // Air Great-Circle Arcs (start, control, end)
-    const airRoutes: Array<{
-      id: string;
-      p0: Vec2;
-      p1: Vec2;
-      p2: Vec2;
-      color: string;
-      glow: string;
-      dur: number;
-      phase: number;
-    }> = [
-      {
-        id: 'london',
-        p0: baku,
-        p1: [495, 195],
-        p2: MAP_COORDS.london,
-        color: '#0075D5',
-        glow: 'rgba(0, 117, 213, 0.35)',
-        dur: 6.2,
-        phase: 0.05,
-      },
-      {
-        id: 'frankfurt',
-        p0: baku,
-        p1: [535, 225],
-        p2: MAP_COORDS.frankfurt,
-        color: '#0075D5',
-        glow: 'rgba(0, 117, 213, 0.35)',
-        dur: 5.4,
-        phase: 0.52,
-      },
-      {
-        id: 'dubai',
-        p0: baku,
-        p1: [748, 398],
-        p2: MAP_COORDS.dubai,
-        color: '#d97706',
-        glow: 'rgba(217, 119, 6, 0.35)',
-        dur: 4.5,
-        phase: 0.25,
-      },
-      {
-        id: 'shanghai',
-        p0: baku,
-        p1: [965, 265],
-        p2: MAP_COORDS.shanghai,
-        color: '#4f46e5',
-        glow: 'rgba(79, 70, 229, 0.35)',
-        dur: 7.4,
-        phase: 0.15,
-      },
-      {
-        id: 'mumbai',
-        p0: baku,
-        p1: [812, 395],
-        p2: MAP_COORDS.mumbai,
-        color: '#ea580c',
-        glow: 'rgba(234, 88, 12, 0.32)',
-        dur: 5.8,
-        phase: 0.68,
-      },
+    const camera = new THREE.PerspectiveCamera(34, 1440 / 700, 0.5, 160);
+    const baseCamTarget = new THREE.Vector3(-0.5, 0, -1.2);
+
+    // ── Studio Architectural Lighting ──
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xe2e8f0, 1.35);
+    scene.add(hemi);
+
+    const sun = new THREE.DirectionalLight(0xffffff, 1.55);
+    sun.position.set(18, 34, 22);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.near = 5;
+    sun.shadow.camera.far = 90;
+    sun.shadow.camera.left = -36;
+    sun.shadow.camera.right = 36;
+    sun.shadow.camera.top = 24;
+    sun.shadow.camera.bottom = -24;
+    sun.shadow.bias = -0.0005;
+    scene.add(sun);
+
+    const rim = new THREE.DirectionalLight(0xdbeafe, 0.55);
+    rim.position.set(-25, 18, -20);
+    scene.add(rim);
+
+    // ── Real Natural Earth Map Texture on Pure White Floor ──
+    const texCanvas = document.createElement('canvas');
+    texCanvas.width = 2880;
+    texCanvas.height = 1400;
+    const tCtx = texCanvas.getContext('2d')!;
+    tCtx.fillStyle = '#ffffff';
+    tCtx.fillRect(0, 0, 2880, 1400);
+
+    tCtx.save();
+    tCtx.scale(2, 2);
+
+    // Subtle lat/lon grid
+    tCtx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+    tCtx.lineWidth = 0.6;
+    for (let gx = 120; gx < MAP_WIDTH; gx += 120) {
+      tCtx.beginPath();
+      tCtx.moveTo(gx, 0);
+      tCtx.lineTo(gx, MAP_HEIGHT);
+      tCtx.stroke();
+    }
+    for (let gy = 100; gy < MAP_HEIGHT; gy += 100) {
+      tCtx.beginPath();
+      tCtx.moveTo(0, gy);
+      tCtx.lineTo(MAP_WIDTH, gy);
+      tCtx.stroke();
+    }
+
+    // Real Continents & Country Borders
+    tCtx.fillStyle = '#eff4f8';
+    tCtx.strokeStyle = '#d6e0ec';
+    tCtx.lineWidth = 0.9;
+    EURASIA_COUNTRY_PATHS.forEach((d) => {
+      const p = new Path2D(d);
+      tCtx.fill(p);
+      tCtx.stroke(p);
+    });
+    tCtx.restore();
+
+    const mapTex = new THREE.CanvasTexture(texCanvas);
+    mapTex.colorSpace = THREE.SRGBColorSpace;
+    mapTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+    const mapGeo = new THREE.PlaneGeometry(MAP_WIDTH * WORLD_SCALE, MAP_HEIGHT * WORLD_SCALE);
+    mapGeo.rotateX(-Math.PI / 2);
+    const mapMat = new THREE.MeshStandardMaterial({
+      map: mapTex,
+      roughness: 0.92,
+      metalness: 0.0,
+    });
+    const mapPlane = new THREE.Mesh(mapGeo, mapMat);
+    mapPlane.receiveShadow = true;
+    scene.add(mapPlane);
+
+    // ── 3D Extruded Azerbaijan Relief ──
+    const azShapes = parseSvgToShapes(AZERBAIJAN_PATH);
+    const azGeo = new THREE.ExtrudeGeometry(azShapes, {
+      depth: 0.24,
+      bevelEnabled: true,
+      bevelThickness: 0.04,
+      bevelSize: 0.04,
+      bevelSegments: 2,
+    });
+    azGeo.rotateX(-Math.PI / 2);
+    const azMat = new THREE.MeshStandardMaterial({
+      color: 0x00b58d,
+      roughness: 0.35,
+      metalness: 0.15,
+    });
+    const azMesh = new THREE.Mesh(azGeo, azMat);
+    azMesh.castShadow = true;
+    azMesh.receiveShadow = true;
+    scene.add(azMesh);
+
+    const bakuWorld = toWorld(MAP_COORDS.baku, 0.28);
+
+    // Baku Origin Beacon Rings
+    const radarRings: THREE.Mesh[] = [];
+    for (let r = 0; r < 2; r++) {
+      const rGeo = new THREE.RingGeometry(0.35, 0.44, 48);
+      rGeo.rotateX(-Math.PI / 2);
+      const rMat = new THREE.MeshBasicMaterial({
+        color: r === 0 ? 0x00b58d : 0x0075d5,
+        transparent: true,
+        opacity: 0.6,
+        side: THREE.DoubleSide,
+      });
+      const ring = new THREE.Mesh(rGeo, rMat);
+      ring.position.set(bakuWorld.x, 0.31, bakuWorld.z);
+      scene.add(ring);
+      radarRings.push(ring);
+    }
+
+    // ── 3D AIR ROUTES & 3D CARGO AIRCRAFT ──
+    const airConfigs = [
+      { to: MAP_COORDS.london, peakH: 4.8, color: 0x0075d5, dur: 7.5, phase: 0.0 },
+      { to: MAP_COORDS.frankfurt, peakH: 3.8, color: 0x0075d5, dur: 6.4, phase: 0.48 },
+      { to: MAP_COORDS.dubai, peakH: 3.0, color: 0xd97706, dur: 5.2, phase: 0.22 },
+      { to: MAP_COORDS.shanghai, peakH: 5.6, color: 0x4f46e5, dur: 8.6, phase: 0.12 },
+      { to: MAP_COORDS.mumbai, peakH: 3.4, color: 0xea580c, dur: 6.0, phase: 0.65 },
     ];
 
-    // Rail & Multimodal Land Routes
-    const railRoutes: Array<{
-      pts: Vec2[];
-      color: string;
-      dur: number;
-      phase: number;
-    }> = [
-      // BTK Rail -> Mersin
+    const airUnits = airConfigs.map((cfg) => {
+      const start = bakuWorld.clone();
+      const end = toWorld(cfg.to, 0.12);
+      const mid = start.clone().lerp(end, 0.5);
+      mid.y = cfg.peakH;
+      const q1 = start.clone().lerp(end, 0.25);
+      q1.y = cfg.peakH * 0.72;
+      const q3 = start.clone().lerp(end, 0.75);
+      q3.y = cfg.peakH * 0.72;
+      const curve = new THREE.CatmullRomCurve3([start, q1, mid, q3, end]);
+
+      const tubeGeo = new THREE.TubeGeometry(curve, 64, 0.035, 8, false);
+      const tubeMat = new THREE.MeshBasicMaterial({
+        color: cfg.color,
+        transparent: true,
+        opacity: 0.28,
+      });
+      const tube = new THREE.Mesh(tubeGeo, tubeMat);
+      scene.add(tube);
+
+      const plane = createCargoPlane3D(cfg.color);
+      scene.add(plane);
+
+      return { curve, plane, dur: cfg.dur, phase: cfg.phase };
+    });
+
+    // ── 3D OVERLAND TRUCK (TIR) CORRIDORS ──
+    const truckConfigs = [
+      // Baku -> Tbilisi -> Istanbul -> Vienna -> Frankfurt
       {
-        pts: [baku, MAP_COORDS.tbilisi, [612, 336], MAP_COORDS.mersin],
-        color: '#00B58D',
-        dur: 5.6,
-        phase: 0.1,
+        pts: [
+          MAP_COORDS.baku,
+          MAP_COORDS.tbilisi,
+          [608, 326] as [number, number],
+          MAP_COORDS.istanbul,
+          MAP_COORDS.constanta,
+          MAP_COORDS.vienna,
+          MAP_COORDS.frankfurt,
+        ],
+        color: 0x00b58d,
+        dur: 11.5,
+        phase: 0.05,
       },
-      // Middle Corridor Rail -> Vienna -> Frankfurt
+      // Baku -> Tbilisi -> Mersin (Mediterranean Port)
       {
-        pts: [MAP_COORDS.constanta, MAP_COORDS.vienna, MAP_COORDS.frankfurt, MAP_COORDS.rotterdam],
-        color: '#0284c7',
-        dur: 6.4,
-        phase: 0.35,
+        pts: [
+          MAP_COORDS.baku,
+          MAP_COORDS.tbilisi,
+          [612, 338] as [number, number],
+          MAP_COORDS.mersin,
+        ],
+        color: 0x0ea5e9,
+        dur: 6.8,
+        phase: 0.55,
       },
-      // Trans-Caspian Eastern Rail -> Tashkent -> Almaty -> Shanghai
+      // Trans-Caspian East: Aktau -> Tashkent -> Almaty -> China
       {
-        pts: [MAP_COORDS.aktau, MAP_COORDS.tashkent, MAP_COORDS.almaty, [1045, 360], MAP_COORDS.shanghai],
-        color: '#6366f1',
-        dur: 8.2,
-        phase: 0.42,
+        pts: [
+          MAP_COORDS.aktau,
+          MAP_COORDS.tashkent,
+          MAP_COORDS.almaty,
+          [1045, 360] as [number, number],
+          MAP_COORDS.shanghai,
+        ],
+        color: 0x6366f1,
+        dur: 12.2,
+        phase: 0.3,
       },
-      // Northern Freight -> Moscow
+      // Northern Corridor: Baku -> Moscow
       {
-        pts: [baku, [665, 260], MAP_COORDS.moscow],
-        color: '#0d9488',
-        dur: 5.5,
+        pts: [MAP_COORDS.baku, [665, 255] as [number, number], MAP_COORDS.moscow],
+        color: 0x0d9488,
+        dur: 7.4,
         phase: 0.72,
       },
     ];
 
-    // Maritime / Caspian & Black Sea Ro-Ro Vessel Routes
-    const seaRoutes: Array<{
-      pts: Vec2[];
-      color: string;
-      dur: number;
-      phase: number;
-    }> = [
-      // Caspian Ferry: Baku -> Aktau
-      {
-        pts: [baku, [704, 318], MAP_COORDS.aktau],
-        color: '#00B58D',
-        dur: 4.0,
-        phase: 0.0,
-      },
-      // Caspian Ferry: Baku -> Turkmenbashi
-      {
-        pts: [baku, [710, 336], MAP_COORDS.turkmenbashi],
-        color: '#0ea5e9',
-        dur: 3.6,
-        phase: 0.5,
-      },
-      // Black Sea Feeder: Poti -> Constanta
-      {
-        pts: [MAP_COORDS.poti, [590, 305], MAP_COORDS.constanta],
-        color: '#0284c7',
-        dur: 4.8,
-        phase: 0.28,
-      },
+    const truckUnits = truckConfigs.map((cfg) => {
+      const vecs = cfg.pts.map((p, idx) => toWorld(p, idx === 0 && p === MAP_COORDS.baku ? 0.25 : 0.04));
+      const curve = new THREE.CatmullRomCurve3(vecs, false, 'catmullrom', 0.25);
+
+      const roadGeo = new THREE.TubeGeometry(curve, 72, 0.045, 6, false);
+      const roadMat = new THREE.MeshBasicMaterial({
+        color: cfg.color,
+        transparent: true,
+        opacity: 0.35,
+      });
+      scene.add(new THREE.Mesh(roadGeo, roadMat));
+
+      const rig = createCargoTruck3D(cfg.color);
+      scene.add(rig.tractor);
+      scene.add(rig.trailer);
+
+      return { curve, rig, dur: cfg.dur, phase: cfg.phase };
+    });
+
+    // ── 3D CONTAINER SHIPS (CASPIAN & BLACK SEA) ──
+    const seaConfigs = [
+      { pts: [MAP_COORDS.baku, [704, 318] as [number, number], MAP_COORDS.aktau], dur: 5.4, phase: 0.0 },
+      { pts: [MAP_COORDS.baku, [710, 336] as [number, number], MAP_COORDS.turkmenbashi], dur: 4.8, phase: 0.5 },
+      { pts: [MAP_COORDS.poti, [590, 305] as [number, number], MAP_COORDS.constanta], dur: 6.2, phase: 0.2 },
     ];
 
-    const destinations: Array<{
-      pos: Vec2;
-      label: string;
-      color: string;
-      offset: Vec2;
-      align: 'center' | 'left' | 'right';
-    }> = [
-      { pos: MAP_COORDS.london, label: labels.london, color: '#0075D5', offset: [-8, -22], align: 'center' },
-      { pos: MAP_COORDS.frankfurt, label: labels.frankfurt, color: '#0075D5', offset: [0, 22], align: 'center' },
-      { pos: MAP_COORDS.mersin, label: labels.mersin, color: '#00B58D', offset: [-12, 24], align: 'center' },
-      { pos: MAP_COORDS.dubai, label: labels.dubai, color: '#d97706', offset: [16, 4], align: 'left' },
-      { pos: MAP_COORDS.almaty, label: labels.almaty, color: '#6366f1', offset: [0, -20], align: 'center' },
-      { pos: MAP_COORDS.shanghai, label: labels.shanghai, color: '#4f46e5', offset: [-10, -22], align: 'center' },
-      { pos: MAP_COORDS.moscow, label: labels.moscow, color: '#0d9488', offset: [0, -20], align: 'center' },
-      { pos: MAP_COORDS.mumbai, label: labels.mumbai, color: '#ea580c', offset: [14, 4], align: 'left' },
+    const seaUnits = seaConfigs.map((cfg) => {
+      const curve = new THREE.CatmullRomCurve3(cfg.pts.map((p) => toWorld(p, 0.03)));
+      const laneGeo = new THREE.TubeGeometry(curve, 32, 0.03, 6, false);
+      const laneMat = new THREE.MeshBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.28 });
+      scene.add(new THREE.Mesh(laneGeo, laneMat));
+
+      const ship = createContainerShip3D();
+      scene.add(ship);
+      return { curve, ship, dur: cfg.dur, phase: cfg.phase };
+    });
+
+    // ── Destination 3D Pins & Label Anchors ──
+    const labelPoints: Array<{ id: string; world: THREE.Vector3 }> = [
+      { id: 'baku', world: toWorld(MAP_COORDS.baku, 0.95) },
+      { id: 'london', world: toWorld(MAP_COORDS.london, 0.6) },
+      { id: 'frankfurt', world: toWorld(MAP_COORDS.frankfurt, 0.6) },
+      { id: 'mersin', world: toWorld(MAP_COORDS.mersin, 0.6) },
+      { id: 'dubai', world: toWorld(MAP_COORDS.dubai, 0.6) },
+      { id: 'almaty', world: toWorld(MAP_COORDS.almaty, 0.6) },
+      { id: 'shanghai', world: toWorld(MAP_COORDS.shanghai, 0.6) },
+      { id: 'moscow', world: toWorld(MAP_COORDS.moscow, 0.6) },
+      { id: 'mumbai', world: toWorld(MAP_COORDS.mumbai, 0.6) },
     ];
 
-    let rafId = 0;
+    const pinGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.14, 18);
+    const pinMat = new THREE.MeshStandardMaterial({ color: 0x00243e, roughness: 0.3 });
+    labelPoints.forEach((lp) => {
+      if (lp.id === 'baku') return;
+      const pin = new THREE.Mesh(pinGeo, pinMat);
+      pin.position.set(lp.world.x, 0.07, lp.world.z);
+      pin.castShadow = true;
+      scene.add(pin);
+    });
+
+    // Handle Resize cleanly
+    const handleResize = () => {
+      const w = wrapper.clientWidth || 1200;
+      const h = wrapper.clientHeight || 580;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    };
+    handleResize();
+    const ro = new ResizeObserver(handleResize);
+    ro.observe(wrapper);
+
+    // ── 60FPS ANIMATION LOOP ──
     const startTime = performance.now();
+    let rafId = 0;
+    const tmpNext = new THREE.Vector3();
+    const projVec = new THREE.Vector3();
 
-    const drawPlane = (x: number, y: number, angle: number, altitude: number, color: string) => {
-      // Soft ground shadow (gives 3D flight depth)
-      ctx.save();
-      ctx.translate(x + altitude * 0.45, y + altitude * 0.75);
-      ctx.rotate(angle);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.12)';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 10, 4, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+    const animate = (now: number) => {
+      const tSec = (now - startTime) / 1000;
 
-      // Aircraft body
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(angle);
-      const s = 1 + altitude * 0.008;
-      ctx.scale(s, s);
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(11, 0);
-      ctx.lineTo(4, -2.2);
-      ctx.lineTo(-2, -10.5);
-      ctx.lineTo(-4.8, -10.5);
-      ctx.lineTo(-1.2, -2.2);
-      ctx.lineTo(-7.5, -1.8);
-      ctx.lineTo(-10.5, -5.2);
-      ctx.lineTo(-12, -5.2);
-      ctx.lineTo(-10.2, 0);
-      ctx.lineTo(-12, 5.2);
-      ctx.lineTo(-10.5, 5.2);
-      ctx.lineTo(-7.5, 1.8);
-      ctx.lineTo(-1.2, 2.2);
-      ctx.lineTo(-4.8, 10.5);
-      ctx.lineTo(-2, 10.5);
-      ctx.lineTo(4, 2.2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = '#ffffff';
-      ctx.stroke();
-      ctx.restore();
-    };
+      // Smooth architectural 3D camera motion (tilted elevated angle over Baku & Eurasia)
+      camera.position.set(
+        -0.5 + Math.sin(tSec * 0.22) * 2.2,
+        29.5 + Math.cos(tSec * 0.18) * 1.4,
+        34.0 + Math.sin(tSec * 0.15) * 1.6
+      );
+      camera.lookAt(baseCamTarget);
 
-    const drawShip = (x: number, y: number, angle: number, color: string, timeSec: number) => {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(angle);
-
-      // Animated V-shaped ocean wake behind ship
-      for (let w = 0; w < 3; w++) {
-        const p = ((timeSec * 0.9 + w * 0.33) % 1);
-        ctx.strokeStyle = `rgba(14, 165, 233, ${(1 - p) * 0.32})`;
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(-6 - p * 12, -2 - p * 6);
-        ctx.lineTo(-5, 0);
-        ctx.lineTo(-6 - p * 12, 2 + p * 6);
-        ctx.stroke();
-      }
-
-      // Hull
-      ctx.fillStyle = '#00243E';
-      ctx.beginPath();
-      ctx.moveTo(9, 0);
-      ctx.lineTo(4, -3.6);
-      ctx.lineTo(-8, -3.6);
-      ctx.lineTo(-8, 3.6);
-      ctx.lineTo(4, 3.6);
-      ctx.closePath();
-      ctx.fill();
-
-      // Container deck blocks
-      ctx.fillStyle = color;
-      ctx.fillRect(-5.5, -2.2, 4, 4.4);
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(-0.5, -2.2, 3.5, 4.4);
-      ctx.restore();
-    };
-
-    const drawTrain = (x: number, y: number, angle: number, color: string) => {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(angle);
-      // 3 articulated sleek cargo cars
-      const cars = [-11, -3, 5];
-      cars.forEach((cx, idx) => {
-        ctx.fillStyle = idx === 2 ? '#00243E' : color;
-        ctx.beginPath();
-        ctx.roundRect(cx, -2.5, 6.5, 5, 1.5);
-        ctx.fill();
-      });
-      ctx.restore();
-    };
-
-    const drawPill = (x: number, y: number, text: string, accent: string, align: 'center' | 'left' | 'right') => {
-      ctx.save();
-      ctx.font = '600 11px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
-      const metrics = ctx.measureText(text);
-      const padX = 9;
-      const h = 21;
-      const w = metrics.width + padX * 2 + 8;
-      let rx = x - w / 2;
-      if (align === 'left') rx = x;
-      if (align === 'right') rx = x - w;
-      const ry = y - h / 2;
-
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
-      ctx.beginPath();
-      ctx.roundRect(rx, ry, w, h, 10.5);
-      ctx.fill();
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(203, 213, 225, 0.85)';
-      ctx.stroke();
-
-      // Colored dot
-      ctx.fillStyle = accent;
-      ctx.beginPath();
-      ctx.arc(rx + 9, ry + h / 2, 2.8, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#0f172a';
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'left';
-      ctx.fillText(text, rx + 15, ry + h / 2 + 0.5);
-      ctx.restore();
-    };
-
-    const render = (now: number) => {
-      const timeSec = (now - startTime) / 1000;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-      const rect = canvas.getBoundingClientRect();
-      const targetW = Math.max(1, Math.round(rect.width * dpr));
-      const targetH = Math.max(1, Math.round(rect.height * dpr));
-
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
-      }
-
-      const scaleX = targetW / MAP_WIDTH;
-      const scaleY = targetH / MAP_HEIGHT;
-
-      ctx.save();
-      ctx.scale(scaleX, scaleY);
-
-      // 1. Pure White Broadcast Canvas
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
-
-      // Ultra-subtle cinematic camera drift (zoom 1.015 .. 1.045)
-      const camZoom = 1.02 + 0.015 * Math.sin(timeSec * 0.28);
-      const camPanX = Math.sin(timeSec * 0.21) * 10;
-      const camPanY = Math.cos(timeSec * 0.17) * 5;
-
-      ctx.save();
-      ctx.translate(MAP_WIDTH / 2 + camPanX, MAP_HEIGHT / 2 + camPanY);
-      ctx.scale(camZoom, camZoom);
-      ctx.translate(-MAP_WIDTH / 2, -MAP_HEIGHT / 2);
-
-      // 2. Subtle architectural lat/lon graticule on white
-      ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
-      ctx.lineWidth = 0.7;
-      for (let gx = 120; gx < MAP_WIDTH; gx += 120) {
-        ctx.beginPath();
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, MAP_HEIGHT);
-        ctx.stroke();
-      }
-      for (let gy = 100; gy < MAP_HEIGHT; gy += 100) {
-        ctx.beginPath();
-        ctx.moveTo(0, gy);
-        ctx.lineTo(MAP_WIDTH, gy);
-        ctx.stroke();
-      }
-
-      // 3. Real Natural Earth Continents & Countries (Crisp alabaster on pure white)
-      ctx.save();
-      ctx.shadowColor = 'rgba(15, 23, 42, 0.035)';
-      ctx.shadowBlur = 6;
-      ctx.shadowOffsetY = 2;
-      ctx.fillStyle = '#eff4f8';
-      for (let i = 0; i < countryPaths.length; i++) {
-        ctx.fill(countryPaths[i]);
-      }
-      ctx.restore();
-
-      ctx.strokeStyle = '#dbe4ee';
-      ctx.lineWidth = 0.85;
-      for (let i = 0; i < countryPaths.length; i++) {
-        ctx.stroke(countryPaths[i]);
-      }
-
-      // 4. Highlight Azerbaijan with breathing emerald sovereignty pulse
-      const azPulse = 0.18 + 0.08 * Math.sin(timeSec * 2.2);
-      ctx.save();
-      ctx.fillStyle = `rgba(0, 181, 141, ${azPulse})`;
-      ctx.fill(azPath);
-      ctx.strokeStyle = '#00B58D';
-      ctx.lineWidth = 1.8;
-      ctx.stroke(azPath);
-      ctx.restore();
-
-      // 5. Sea / Maritime Corridors + Ships
-      seaRoutes.forEach((route) => {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(14, 165, 233, 0.22)';
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        route.pts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1])));
-        ctx.stroke();
-        ctx.restore();
-
-        const t = ((timeSec / route.dur + route.phase) % 1);
-        const { pos, angle } = samplePolyline(route.pts, t);
-        drawShip(pos[0], pos[1], angle, route.color, timeSec);
+      // Radar pulses around Baku
+      radarRings.forEach((ring, i) => {
+        const p = (tSec * 0.45 + i * 0.5) % 1;
+        const sc = 1 + p * 7.5;
+        ring.scale.set(sc, 1, sc);
+        (ring.material as THREE.MeshBasicMaterial).opacity = (1 - p) * 0.55;
       });
 
-      // 6. Rail & Multimodal Land Corridors + Trains
-      railRoutes.forEach((route) => {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(100, 116, 139, 0.2)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        route.pts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1])));
-        ctx.stroke();
-
-        // Flowing pulse dash along rail
-        ctx.strokeStyle = route.color;
-        ctx.globalAlpha = 0.5;
-        ctx.lineWidth = 2;
-        ctx.setLineDash([12, 22]);
-        ctx.lineDashOffset = -timeSec * 42;
-        ctx.stroke();
-        ctx.restore();
-
-        const t = ((timeSec / route.dur + route.phase) % 1);
-        const { pos, angle } = samplePolyline(route.pts, t);
-        drawTrain(pos[0], pos[1], angle, route.color);
+      // Animate 3D Cargo Aircraft with banking & pitch
+      airUnits.forEach((u) => {
+        const t = (tSec / u.dur + u.phase) % 1;
+        const pos = u.curve.getPointAt(t);
+        const lookT = Math.min(1, t + 0.015);
+        u.curve.getPointAt(lookT, tmpNext);
+        u.plane.position.copy(pos);
+        u.plane.lookAt(tmpNext);
+        // Subtle aerodynamic roll bank
+        u.plane.rotateZ(Math.sin(t * Math.PI * 2) * 0.12);
       });
 
-      // 7. Air Great-Circle Corridors + Contrails + Wide-body Cargo Aircraft
-      airRoutes.forEach((route) => {
-        // Base dashed flight track
-        ctx.save();
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-        ctx.lineWidth = 1.4;
-        ctx.setLineDash([5, 6]);
-        ctx.beginPath();
-        ctx.moveTo(route.p0[0], route.p0[1]);
-        ctx.quadraticCurveTo(route.p1[0], route.p1[1], route.p2[0], route.p2[1]);
-        ctx.stroke();
-        ctx.restore();
+      // Animate 3D Articulated Semi-Trucks (TIRs)
+      truckUnits.forEach((u) => {
+        const t = (tSec / u.dur + u.phase) % 1;
+        const tractorT = Math.min(1, t + 0.014);
+        const trailerPos = u.curve.getPointAt(t);
+        const tractorPos = u.curve.getPointAt(tractorT);
+        const aheadPos = u.curve.getPointAt(Math.min(1, tractorT + 0.01));
 
-        const t = ((timeSec / route.dur + route.phase) % 1);
-        const pos = quadPoint(route.p0, route.p1, route.p2, t);
-        const angle = quadTangent(route.p0, route.p1, route.p2, t);
-        const altitude = Math.sin(t * Math.PI) * 18;
+        u.rig.trailer.position.copy(trailerPos);
+        u.rig.trailer.lookAt(tractorPos);
 
-        // Luminous gradient contrail ribbon behind aircraft
-        const steps = 18;
-        const tailLen = 0.22;
-        for (let s = 0; s < steps; s++) {
-          const tA = Math.max(0, t - (s / steps) * tailLen);
-          const tB = Math.max(0, t - ((s + 1) / steps) * tailLen);
-          const pA = quadPoint(route.p0, route.p1, route.p2, tA);
-          const pB = quadPoint(route.p0, route.p1, route.p2, tB);
-          const alpha = (1 - s / steps) * 0.72;
-          ctx.strokeStyle = route.color;
-          ctx.globalAlpha = alpha;
-          ctx.lineWidth = (1 - s / steps) * 3.2 + 0.5;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(pA[0], pA[1]);
-          ctx.lineTo(pB[0], pB[1]);
-          ctx.stroke();
+        u.rig.tractor.position.copy(tractorPos);
+        u.rig.tractor.lookAt(aheadPos);
+      });
+
+      // Animate 3D Container Ships
+      seaUnits.forEach((u) => {
+        const t = (tSec / u.dur + u.phase) % 1;
+        const pos = u.curve.getPointAt(t);
+        u.curve.getPointAt(Math.min(1, t + 0.02), tmpNext);
+        u.ship.position.copy(pos);
+        u.ship.lookAt(tmpNext);
+      });
+
+      renderer.render(scene, camera);
+
+      // Project crisp HTML city labels to screen space
+      const w = wrapper.clientWidth;
+      const h = wrapper.clientHeight;
+      labelPoints.forEach((lp) => {
+        const el = labelRefs.current[lp.id];
+        if (!el) return;
+        projVec.copy(lp.world).project(camera);
+        if (projVec.z > 1) {
+          el.style.opacity = '0';
+          return;
         }
-        ctx.globalAlpha = 1;
-
-        // Arrival shockwave burst near destination
-        if (t > 0.88) {
-          const p = (t - 0.88) / 0.12;
-          ctx.save();
-          ctx.strokeStyle = route.color;
-          ctx.globalAlpha = (1 - p) * 0.65;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(route.p2[0], route.p2[1], 6 + p * 22, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        drawPlane(pos[0], pos[1], angle, altitude, route.color);
+        const sx = (projVec.x * 0.5 + 0.5) * w;
+        const sy = (-projVec.y * 0.5 + 0.5) * h;
+        el.style.opacity = '1';
+        el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
       });
 
-      // 8. Destination Nodes + Clean Floating City Badges
-      destinations.forEach((dest) => {
-        // Soft aura
-        ctx.fillStyle = dest.color;
-        ctx.globalAlpha = 0.14;
-        ctx.beginPath();
-        ctx.arc(dest.pos[0], dest.pos[1], 9, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-
-        // Crisp node dot
-        ctx.fillStyle = dest.color;
-        ctx.beginPath();
-        ctx.arc(dest.pos[0], dest.pos[1], 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#ffffff';
-        ctx.stroke();
-
-        drawPill(dest.pos[0] + dest.offset[0], dest.pos[1] + dest.offset[1], dest.label, dest.color, dest.align);
-      });
-
-      // 9. Baku Origin Beacon + Radar Waves
-      for (let r = 0; r < 3; r++) {
-        const waveT = ((timeSec * 0.42 + r * 0.33) % 1);
-        ctx.save();
-        ctx.strokeStyle = r % 2 === 0 ? '#00B58D' : '#0075D5';
-        ctx.globalAlpha = (1 - waveT) * 0.65;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(baku[0], baku[1], 10 + waveT * 46, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Baku Main Pin
-      ctx.fillStyle = '#00243E';
-      ctx.beginPath();
-      ctx.arc(baku[0], baku[1], 7.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = '#ffffff';
-      ctx.stroke();
-      ctx.fillStyle = '#00B58D';
-      ctx.beginPath();
-      ctx.arc(baku[0], baku[1], 3.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Clean Navy Origin Pill over Baku
-      ctx.save();
-      ctx.font = '800 11px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
-      const bText = labels.baku;
-      const bw = ctx.measureText(bText).width + 32;
-      const bx = baku[0] - bw / 2;
-      const by = baku[1] - 42;
-      ctx.shadowColor = 'rgba(0, 36, 62, 0.16)';
-      ctx.shadowBlur = 10;
-      ctx.shadowOffsetY = 3;
-      ctx.fillStyle = '#00243E';
-      ctx.beginPath();
-      ctx.roundRect(bx, by, bw, 25, 12.5);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.fillStyle = '#00B58D';
-      ctx.beginPath();
-      ctx.arc(bx + 13, by + 12.5, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 11px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'left';
-      ctx.fillText(bText, bx + 22, by + 13);
-
-      ctx.restore(); // end camera transform
-
-      // 10. Seamless White Edge Vignette (so map melts effortlessly into white background — zero borders)
-      const fadeSize = 68;
-      const leftGrad = ctx.createLinearGradient(0, 0, fadeSize, 0);
-      leftGrad.addColorStop(0, 'rgba(255,255,255,1)');
-      leftGrad.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = leftGrad;
-      ctx.fillRect(0, 0, fadeSize, MAP_HEIGHT);
-
-      const rightGrad = ctx.createLinearGradient(MAP_WIDTH - fadeSize, 0, MAP_WIDTH, 0);
-      rightGrad.addColorStop(0, 'rgba(255,255,255,0)');
-      rightGrad.addColorStop(1, 'rgba(255,255,255,1)');
-      ctx.fillStyle = rightGrad;
-      ctx.fillRect(MAP_WIDTH - fadeSize, 0, fadeSize, MAP_HEIGHT);
-
-      const topGrad = ctx.createLinearGradient(0, 0, 0, fadeSize * 0.75);
-      topGrad.addColorStop(0, 'rgba(255,255,255,1)');
-      topGrad.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = topGrad;
-      ctx.fillRect(0, 0, MAP_WIDTH, fadeSize * 0.75);
-
-      const botGrad = ctx.createLinearGradient(0, MAP_HEIGHT - fadeSize * 0.8, 0, MAP_HEIGHT);
-      botGrad.addColorStop(0, 'rgba(255,255,255,0)');
-      botGrad.addColorStop(1, 'rgba(255,255,255,1)');
-      ctx.fillStyle = botGrad;
-      ctx.fillRect(0, MAP_HEIGHT - fadeSize * 0.8, MAP_WIDTH, fadeSize * 0.8);
-
-      ctx.restore(); // end scale
-
-      rafId = requestAnimationFrame(render);
+      rafId = requestAnimationFrame(animate);
     };
 
-    rafId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+      mapTex.dispose();
+      mapGeo.dispose();
+      mapMat.dispose();
+      azGeo.dispose();
+      azMat.dispose();
+      renderer.dispose();
+    };
   }, [locale]);
 
+  const labels = [
+    {
+      id: 'baku',
+      text: locale === 'TR' ? 'BAKÜ · AZERBAYCAN' : locale === 'RU' ? 'БАКУ · АЗЕРБАЙДЖАН' : 'BAKI · AZƏRBAYCAN',
+      primary: true,
+    },
+    { id: 'london', text: locale === 'TR' ? 'Londra · Birleşik Krallık' : locale === 'RU' ? 'Лондон' : 'London · UK', dot: '#0075D5' },
+    { id: 'frankfurt', text: locale === 'TR' ? 'Frankfurt · AB' : locale === 'RU' ? 'Франкфурт' : 'Frankfurt · EU', dot: '#0075D5' },
+    { id: 'mersin', text: locale === 'TR' ? 'Mersin · Türkiye' : locale === 'RU' ? 'Мерсин' : locale === 'AZ' ? 'Mersin · Türkiyə' : 'Mersin · TR', dot: '#00B58D' },
+    { id: 'dubai', text: locale === 'TR' ? 'Dubai · Körfez' : locale === 'RU' ? 'Дубай' : locale === 'AZ' ? 'Dubay · Körfəz' : 'Dubai · UAE', dot: '#d97706' },
+    { id: 'almaty', text: locale === 'TR' ? 'Almatı' : locale === 'RU' ? 'Алматы' : 'Almaty', dot: '#6366f1' },
+    { id: 'shanghai', text: locale === 'TR' ? 'Şanghay · Çin' : locale === 'RU' ? 'Шанхай' : locale === 'AZ' ? 'Şanxay · Çin' : 'Shanghai · CN', dot: '#4f46e5' },
+    { id: 'moscow', text: locale === 'TR' ? 'Moskova' : locale === 'RU' ? 'Москва' : locale === 'AZ' ? 'Moskva' : 'Moscow', dot: '#0d9488' },
+    { id: 'mumbai', text: locale === 'TR' ? 'Mumbai' : locale === 'RU' ? 'Мумбаи' : locale === 'AZ' ? 'Mumbay' : 'Mumbai', dot: '#ea580c' },
+  ];
+
   return (
-    <div className="relative w-full bg-white overflow-hidden select-none">
-      <canvas
-        ref={canvasRef}
-        className="w-full aspect-[1440/700] block bg-white"
-        aria-label="Azerbaijan Global Cargo Export Map Animation"
+    <div
+      ref={wrapperRef}
+      className="relative w-full aspect-[16/8] min-h-[340px] bg-white overflow-hidden select-none"
+    >
+      <canvas ref={canvasRef} className="w-full h-full block bg-white" />
+
+      {/* Soft seamless white perimeter feathering — zero borders */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(ellipse 84% 78% at 50% 50%, rgba(255,255,255,0) 62%, rgba(255,255,255,0.92) 94%, #ffffff 100%)',
+        }}
       />
+
+      {/* Crisp Projected City Labels */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {labels.map((lbl) => (
+          <div
+            key={lbl.id}
+            ref={(el) => {
+              labelRefs.current[lbl.id] = el;
+            }}
+            className="absolute top-0 left-0 will-change-transform transition-opacity duration-300"
+            style={{ opacity: 0 }}
+          >
+            {lbl.primary ? (
+              <div className="flex items-center gap-1.5 bg-[#00243E] text-white text-[10.5px] font-extrabold tracking-wide px-3 py-1 rounded-full shadow-md whitespace-nowrap">
+                <span className="w-2 h-2 rounded-full bg-[#00B58D]"></span>
+                <span>{lbl.text}</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 bg-white/95 backdrop-blur-xs text-slate-800 text-[10px] font-semibold px-2.5 py-0.5 rounded-full shadow-xs whitespace-nowrap">
+                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: lbl.dot }}></span>
+                <span>{lbl.text}</span>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
     </div>
   );
 };
