@@ -557,22 +557,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-md text-slate-700 text-[10px] font-semibold px-2.5 py-0.5 rounded-full shadow-2xs border border-white/60 pointer-events-none">
                           {getLocalizedText(product.categoryLabel, locale)}
                         </div>
-
-                        {/* Origin Region Pill on Image */}
-                        <div className="absolute bottom-2.5 left-3 bg-black/45 backdrop-blur-xs text-white text-[10px] font-medium px-2 py-0.5 rounded-full flex items-center gap-1 pointer-events-none">
-                          <i className="fa-solid fa-location-dot text-[9px] text-emerald-400"></i>
-                          <span>{getLocalizedText(product.originRegion, locale) || 'Azərbaycan'}</span>
-                        </div>
                       </div>
 
                       {/* Content Body */}
                       <div className="p-4 pb-2">
-                        {/* HS Code & MOQ Row */}
+                        {/* HS Code Row */}
                         <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono mb-1.5">
                           <span className="font-semibold text-slate-500">HS {product.hsCode}</span>
-                          <span className="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200/70 px-2 py-0.5 rounded font-sans font-semibold truncate max-w-[150px]" title={`MOQ: ${product.minOrderQty || '—'}`}>
-                            MOQ: {product.minOrderQty || '—'}
-                          </span>
                         </div>
 
                         {/* Product Title */}
@@ -596,13 +587,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
                     {/* Footer Action Row */}
                     <div className="p-4 pt-2 flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onInspectProduct(product)}
-                        className="h-9 px-3 text-xs font-semibold text-slate-700 hover:text-brandNavy bg-slate-100 hover:bg-slate-200/80 rounded-xl transition-colors cursor-pointer shrink-0"
-                      >
-                        {locale === 'TR' ? 'Detay' : locale === 'AZ' ? 'Detallar' : 'Specs'}
-                      </button>
                       <button
                         type="button"
                         onClick={() => onRequestProduct(product)}
