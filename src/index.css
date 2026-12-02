@@ -53,6 +53,20 @@ body {
 .aspect-featured { aspect-ratio: 4/3; }
 .aspect-card-thumb { aspect-ratio: 1/1; }
 
+/* Ghost / skeleton shimmer for smooth lazy-loaded images */
+@keyframes ghost-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.ghost-shimmer {
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: ghost-shimmer 1.3s ease-in-out infinite;
+}
+img[loading="lazy"] {
+  background-color: #eef2f6;
+}
+
 .custom-container {
   max-width: 1380px;
   margin-left: auto;

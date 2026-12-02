@@ -107,11 +107,9 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   }
 
   return (
-    <div className={`relative w-full h-full ${containerClassName}`}>
+    <div className={`relative w-full h-full overflow-hidden ${containerClassName}`}>
       {loadingState && (
-        <div className="absolute inset-0 bg-slate-100 animate-pulse flex items-center justify-center">
-          <i className="fa-solid fa-circle-notch animate-spin text-slate-300 text-sm"></i>
-        </div>
+        <div className="absolute inset-0 ghost-shimmer" aria-hidden="true" />
       )}
       <img
         ref={imgRef}
@@ -125,7 +123,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
           setError(true);
           setLoadingState(false);
         }}
-        className={`${className} ${loadingState ? 'opacity-0' : 'opacity-100 transition-opacity duration-200'}`}
+        className={`${className} transition-opacity duration-300 ease-out ${loadingState ? 'opacity-0' : 'opacity-100'}`}
         {...props}
       />
     </div>
