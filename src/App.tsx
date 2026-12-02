@@ -191,6 +191,7 @@ export default function App() {
   const [activePrintProducer, setActivePrintProducer] = useState<ProducerApplication | null>(null);
   const [aiDeskOpen, setAiDeskOpen] = useState(false);
   const [serviceAppModalOpen, setServiceAppModalOpen] = useState(false);
+  const [serviceAppPreselectedItems, setServiceAppPreselectedItems] = useState<string[]>([]);
   const [serviceAppPreselected, setServiceAppPreselected] = useState<string | undefined>(undefined);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -1371,7 +1372,7 @@ export default function App() {
             locale={locale}
             onOpenRFQ={handleOpenGeneralRFQ}
             onOpenProducer={() => setProducerModalOpen(true)}
-            onOpenServiceApp={(serviceId) => { setServiceAppPreselected(serviceId); setServiceAppModalOpen(true); }}
+            onOpenServiceApp={(serviceId, items) => { setServiceAppPreselected(serviceId); setServiceAppPreselectedItems(items || []); setServiceAppModalOpen(true); }}
             onNavigate={(v) => setActiveView(v)}
           />
         )}
@@ -1593,8 +1594,9 @@ export default function App() {
           locale={locale}
           services={allServicesForModal}
           preselectedServiceId={serviceAppPreselected}
-          onClose={() => { setServiceAppModalOpen(false); setServiceAppPreselected(undefined); }}
-          onSubmit={() => { setServiceAppModalOpen(false); setServiceAppPreselected(undefined); showToast(locale === 'AZ' ? 'Müraciətiniz göndərildi!' : locale === 'TR' ? 'Başvurunuz gönderildi!' : locale === 'RU' ? 'Заявка отправлена!' : 'Application submitted!'); }}
+          preselectedItems={serviceAppPreselectedItems}
+          onClose={() => { setServiceAppModalOpen(false); setServiceAppPreselected(undefined); setServiceAppPreselectedItems([]); }}
+          onSubmit={() => { setServiceAppModalOpen(false); setServiceAppPreselected(undefined); setServiceAppPreselectedItems([]); showToast(locale === 'AZ' ? 'Müraciətiniz göndərildi!' : locale === 'TR' ? 'Başvurunuz gönderildi!' : locale === 'RU' ? 'Заявка отправлена!' : 'Application submitted!'); }}
         />
       )}
 

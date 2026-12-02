@@ -7,6 +7,7 @@ interface ServiceApplicationModalProps {
   locale: Locale;
   services: CmsService[];
   preselectedServiceId?: string;
+  preselectedItems?: string[];
   onClose: () => void;
   onSubmit: (application: ServiceApplication) => void;
 }
@@ -42,6 +43,7 @@ export const ServiceApplicationModal: React.FC<ServiceApplicationModalProps> = (
   locale,
   services,
   preselectedServiceId,
+  preselectedItems,
   onClose,
   onSubmit,
 }) => {
@@ -53,9 +55,16 @@ export const ServiceApplicationModal: React.FC<ServiceApplicationModalProps> = (
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [details, setDetails] = useState('');
+  const [selectedItems, setSelectedItems] = useState<string[]>(() => preselectedItems || []);
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const toggleModalItem = (itemLabel: string) => {
+    setSelectedItems(prev =>
+      prev.includes(itemLabel) ? prev.filter(x => x !== itemLabel) : [...prev, itemLabel]
+    );
+  };
 
   // Automatically resolve the active service based on the clicked card
   const activeService = useMemo(() => {
@@ -83,7 +92,7 @@ export const ServiceApplicationModal: React.FC<ServiceApplicationModalProps> = (
       ? (getLocalizedText(activeService.title, 'AZ') || getLocalizedText(activeService.title, locale) || activeService.id)
       : (preselectedServiceId || 'Ümumi İxrac Xidməti');
 
-    const effectiveServices = [chosenServiceTitle];
+    const effectiveServices = [chosenServiceTitle, ...selectedItems];
     if (activeService?.id && activeService.id !== chosenServiceTitle) {
       effectiveServices.push(activeService.id);
     }
@@ -228,6 +237,62 @@ export const ServiceApplicationModal: React.FC<ServiceApplicationModalProps> = (
                       <span>{srvCfg?.selectedBadge?.[locale] || t('selectedBadge', locale)}</span>
                     </div>
                   </div>
+
+                  {/* Multiple-select Service Scope Items */}
+                  {Array.isArray((activeService as any).items) && (activeService as any).items.length > 0 && (
+                    <div className="mt-3">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-[11px] font-semibold text-slate-600">
+                          {locale === 'AZ'
+                            ? 'Xidmət Bəndləri (çoxlu seçim)'
+                            : locale === 'TR'
+                            ? 'Hizmet Kapsamı (çoklu seçim)'
+                            : locale === 'RU'
+                            ? 'Пункты услуги (множественный выбор)'
+                            : 'Service Scope Items (multiple select)'}
+                        </span>
+                        {selectedItems.length > 0 && (
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                            {selectedItems.length} {t('selectedBadge', locale)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                        {(activeService as any).items.map((it: any, idx: number) => {
+                          const itemLabel = typeof it === 'string'
+                            ? it
+                            : (it.title ? getLocalizedText(it.title, locale) : getLocalizedText(it, locale));
+                          if (!itemLabel) return null;
+                          const isChecked = selectedItems.includes(itemLabel);
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              role="checkbox"
+                              aria-checked={isChecked}
+                              onClick={() => toggleModalItem(itemLabel)}
+                              className={`text-left px-2.5 py-2 rounded-lg border text-xs flex items-center gap-2 transition-all cursor-pointer ${
+                                isChecked
+                                  ? 'bg-emerald-50/70 border-emerald-400 text-emerald-900 font-semibold shadow-2xs'
+                                  : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                              }`}
+                            >
+                              <span
+                                className={`w-4 h-4 rounded flex items-center justify-center shrink-0 text-[9px] border transition-colors ${
+                                  isChecked
+                                    ? 'bg-emerald-600 border-emerald-600 text-white'
+                                    : 'bg-white border-slate-300 text-transparent'
+                                }`}
+                              >
+                                <i className="fa-solid fa-check"></i>
+                              </span>
+                              <span className="leading-snug">{itemLabel}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 

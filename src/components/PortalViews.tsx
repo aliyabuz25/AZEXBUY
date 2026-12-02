@@ -1427,7 +1427,7 @@ interface SubpagePortalProps {
   locale: Locale;
   onOpenRFQ: () => void;
   onOpenProducer: () => void;
-  onOpenServiceApp: (serviceId?: string) => void;
+  onOpenServiceApp: (serviceId?: string, preselectedItems?: string[]) => void;
   onNavigate: (v: ViewMode) => void;
 }
 
@@ -1543,6 +1543,10 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
   const [selectedBuyerStep, setSelectedBuyerStep] = useState<number>(1);
   const [selectedProducerStep, setSelectedProducerStep] = useState<number>(1);
   const [expandedServiceItems, setExpandedServiceItems] = useState<Record<string, boolean>>({});
+  const [checkedServiceItems, setCheckedServiceItems] = useState<Record<string, boolean>>({});
+  const toggleCheckedServiceItem = (key: string) => {
+    setCheckedServiceItems(prev => ({ ...prev, [key]: !prev[key] }));
+  };
   const [contactSubmitted, setContactSubmitted] = useState(false);
   const [contactLoading, setContactLoading] = useState(false);
   const [contactForm, setContactForm] = useState({ fullName: '', organization: '', email: '', inquiryType: 'Buyer Sourcing Inquiry', message: '' });
@@ -2466,37 +2470,59 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
 
                             const itemKey = `${srv.id}-${idx}`;
                             const isExpanded = !!expandedServiceItems[itemKey];
+                            const isChecked = !!checkedServiceItems[itemKey];
 
                             return (
                               <li
                                 key={idx}
                                 className={`border rounded-xl transition-all duration-200 overflow-hidden ${
-                                  isExpanded
+                                  isChecked
+                                    ? 'bg-emerald-50/50 border-emerald-400/90 shadow-2xs'
+                                    : isExpanded
                                     ? 'bg-slate-50/90 border-slate-300 shadow-2xs'
                                     : 'bg-white hover:bg-slate-50/70 border-slate-200/80'
                                 }`}
                               >
-                                <button
-                                  type="button"
-                                  onClick={() => toggleServiceItem(itemKey)}
-                                  className="w-full text-left p-3 flex items-center justify-between gap-3 cursor-pointer group/item select-none"
-                                  aria-expanded={isExpanded}
-                                >
-                                  <div className="flex items-center gap-2.5 min-w-0">
-                                    <span className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 text-[10px] transition-colors ${
-                                      isExpanded
-                                        ? 'bg-brandNavy text-white'
-                                        : 'bg-slate-100 group-hover/item:bg-brandBlueLight text-brandNavy'
-                                    }`}>
+                                <div className="w-full p-3 flex items-center justify-between gap-3 group/item select-none">
+                                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                    <button
+                                      type="button"
+                                      role="checkbox"
+                                      aria-checked={isChecked}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleCheckedServiceItem(itemKey);
+                                      }}
+                                      title={locale === 'TR' ? 'Başvuru için seç' : locale === 'AZ' ? 'Müraciət üçün seç' : 'Select for application'}
+                                      className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 text-[10px] transition-all cursor-pointer border ${
+                                        isChecked
+                                          ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs scale-105'
+                                          : 'bg-white border-slate-300 text-transparent hover:border-emerald-500 hover:bg-emerald-50'
+                                      }`}
+                                    >
                                       <i className="fa-solid fa-check"></i>
-                                    </span>
-                                    <span className={`text-xs sm:text-sm font-medium transition-colors ${
-                                      isExpanded ? 'text-brandNavy font-semibold' : 'text-slate-800'
-                                    }`}>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleServiceItem(itemKey)}
+                                      className={`text-left text-xs sm:text-sm font-medium transition-colors cursor-pointer flex-1 min-w-0 ${
+                                        isChecked
+                                          ? 'text-emerald-900 font-semibold'
+                                          : isExpanded
+                                          ? 'text-brandNavy font-semibold'
+                                          : 'text-slate-800'
+                                      }`}
+                                      aria-expanded={isExpanded}
+                                    >
                                       {itemTitle}
-                                    </span>
+                                    </button>
                                   </div>
-                                  <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleServiceItem(itemKey)}
+                                    className="flex items-center gap-1.5 shrink-0 ml-2 cursor-pointer"
+                                    aria-expanded={isExpanded}
+                                  >
                                     {itemDesc && (
                                       <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded transition-colors ${
                                         isExpanded ? 'bg-brandNavy/10 text-brandNavy font-semibold' : 'text-slate-400 group-hover/item:text-slate-600'
@@ -2511,8 +2537,8 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
                                         isExpanded ? 'rotate-180 text-brandNavy' : 'group-hover/item:text-slate-600'
                                       }`}
                                     ></i>
-                                  </div>
-                                </button>
+                                  </button>
+                                </div>
 
                                 {isExpanded && (
                                   <div className="px-3.5 pb-3 pt-1 text-xs text-slate-600 leading-relaxed border-t border-slate-200/60 bg-white/70">
@@ -2535,28 +2561,41 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
                     </div>
 
                     {/* Action button */}
-                    <div className="pt-4 border-t border-slate-100">
-                      <button
-                        type="button"
-                        onClick={() => onOpenServiceApp(srv.id)}
-                        className="w-full inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-brandNavy hover:bg-brandNavyDark text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-sm"
-                      >
-                        <span>
-                          {locale === 'AZ'
-                            ? 'Müraciət et'
-                            : locale === 'TR'
-                            ? 'Başvur'
-                            : locale === 'RU'
-                            ? 'Подать заявку'
-                            : locale === 'AR'
-                            ? 'تقديم طلب'
-                            : locale === 'ES'
-                            ? 'Solicitar'
-                            : 'Apply'}
-                        </span>
-                        <i className="fa-solid fa-arrow-right text-[10px]"></i>
-                      </button>
-                    </div>
+                    {(() => {
+                      const selectedForCard = (srv.items || [])
+                        .map((it: any, idx: number) => {
+                          if (!checkedServiceItems[`${srv.id}-${idx}`]) return null;
+                          return typeof it === 'string'
+                            ? it
+                            : (it.title ? getLocalizedText(it.title, locale) : getLocalizedText(it, locale));
+                        })
+                        .filter(Boolean) as string[];
+                      return (
+                        <div className="pt-4 border-t border-slate-100">
+                          <button
+                            type="button"
+                            onClick={() => onOpenServiceApp(srv.id, selectedForCard)}
+                            className="w-full inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-brandNavy hover:bg-brandNavyDark text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-sm"
+                          >
+                            <span>
+                              {locale === 'AZ'
+                                ? 'Müraciət et'
+                                : locale === 'TR'
+                                ? 'Başvur'
+                                : locale === 'RU'
+                                ? 'Подать заявку'
+                                : locale === 'AR'
+                                ? 'تقديم طلب'
+                                : locale === 'ES'
+                                ? 'Solicitar'
+                                : 'Apply'}
+                              {selectedForCard.length > 0 ? ` (${selectedForCard.length})` : ''}
+                            </span>
+                            <i className="fa-solid fa-arrow-right text-[10px]"></i>
+                          </button>
+                        </div>
+                      );
+                    })()}
                   </div>
                 );
               })}
