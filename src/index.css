@@ -63,9 +63,6 @@ body {
   background-size: 200% 100%;
   animation: ghost-shimmer 1.3s ease-in-out infinite;
 }
-img[loading="lazy"] {
-  background-color: #eef2f6;
-}
 
 .custom-container {
   max-width: 1380px;
