@@ -1008,7 +1008,7 @@ export default function App() {
                             className="inline-flex items-center gap-2 bg-brandNavy hover:bg-brandNavyDark text-white text-xs font-bold px-3.5 py-2.5 rounded-lg shadow-sm hover:shadow transition-all cursor-pointer group whitespace-nowrap"
                           >
                             <i className="fa-solid fa-file-circle-plus text-blue-300 group-hover:scale-110 transition-transform"></i>
-                            <span>Start Buyer RFQ</span>
+                            <span>{(t.howItWorks as any).startBuyerRfq || 'Start Buyer RFQ'}</span>
                             <i className="fa-solid fa-arrow-right text-[10px] text-blue-300 group-hover:translate-x-0.5 transition-transform"></i>
                           </button>
                         </div>
@@ -1073,7 +1073,7 @@ export default function App() {
                             className="inline-flex items-center gap-2 bg-brandGreen hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-lg shadow-sm hover:shadow transition-all cursor-pointer group whitespace-nowrap"
                           >
                             <i className="fa-solid fa-id-card-clip text-emerald-200 group-hover:scale-110 transition-transform"></i>
-                            <span>Register Producer</span>
+                            <span>{(t.howItWorks as any).registerProducer || 'Register Producer'}</span>
                             <i className="fa-solid fa-arrow-right text-[10px] text-emerald-200 group-hover:translate-x-0.5 transition-transform"></i>
                           </button>
                         </div>

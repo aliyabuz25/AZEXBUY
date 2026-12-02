@@ -2774,7 +2774,13 @@ export const AzexbuyCMSView: React.FC<AzexbuyCMSViewProps> = () => {
 
           {/* ── HOW IT WORKS ── */}
           {page === 'how_it_works' && (
-            <HowItWorksPageEditor
+            <>
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 mb-4 space-y-2.5">
+                <div className="text-xs font-bold text-slate-800">Ana Səhifə — "Necə İşləyir" Buton Yazıları (6 Dil)</div>
+                <MultiLocF label='Alıcılar Butonu ("Start Buyer RFQ")' strKey="howItWorks.startBuyerRfq" locData={locData} onChange={handleMultiLocChange} />
+                <MultiLocF label='İstehsalçılar Butonu ("Register Producer")' strKey="howItWorks.registerProducer" locData={locData} onChange={handleMultiLocChange} />
+              </div>
+              <HowItWorksPageEditor
               pageData={content.how_it_works_page || DEFAULT_HOW_IT_WORKS_PAGE}
               buyerSteps={
                 Array.isArray(content.buyer_steps) &&
@@ -2831,6 +2837,7 @@ export const AzexbuyCMSView: React.FC<AzexbuyCMSViewProps> = () => {
               onTriggerUpload={triggerUpload}
               uploading={uploading}
             />
+            </>
           )}
 
           {/* ── FEATURED PRODUCTS ── */}
@@ -5763,7 +5770,6 @@ export const AzexbuyCMSView: React.FC<AzexbuyCMSViewProps> = () => {
                 </div>
 
                 <SaveBar onSave={() => saveContent(content)} saving={saving} saved={saved} />
-              </>
             );
           })()}
 
