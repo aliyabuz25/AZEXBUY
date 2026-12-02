@@ -1607,30 +1607,6 @@ export default function App() {
         onOpenProducer={() => setProducerModalOpen(true)}
       />
 
-      {/* Floating Trade Desk Trigger Button */}
-      {!aiDeskOpen && (
-        <button
-          type="button"
-          onClick={() => setAiDeskOpen(true)}
-          className="fixed bottom-12 sm:bottom-14 right-5 sm:right-7 z-40 bg-white hover:bg-slate-50 text-slate-800 px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2.5 text-xs font-bold border border-slate-200 cursor-pointer transition-all hover:scale-105 active:scale-95 no-print"
-          title="AZEXBUY Trade Desk Chat"
-        >
-          <div className="relative flex items-center justify-center">
-            <img
-              src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f916/512.webp"
-              alt="AI Assistant"
-              width={28}
-              height={28}
-              loading="lazy"
-              decoding="async"
-              className="w-7 h-7 object-contain drop-shadow-sm"
-            />
-            <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white animate-pulse"></span>
-          </div>
-          <span className="text-brandNavy font-extrabold text-[12px] tracking-tight">Trade Desk</span>
-        </button>
-      )}
-
       {/* Instant Action Feedback Toast */}
       {toastMessage && (
         <div className="fixed bottom-26 sm:bottom-28 right-5 sm:right-7 z-50 bg-slate-900/95 text-white text-xs font-semibold px-4 py-3 rounded-lg shadow-xl border border-slate-700 flex items-center gap-2.5 animate-in fade-in slide-in-from-bottom-3 duration-200 no-print">
