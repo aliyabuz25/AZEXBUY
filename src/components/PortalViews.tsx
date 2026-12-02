@@ -22,6 +22,7 @@ import {
 } from '../data/translations';
 import { useLocalization } from '../context/LocalizationContext';
 import { SafeImage, optimizeImageUrl } from './SafeImage';
+import { ExportCorridorAnimation } from './ExportCorridorAnimation';
 
 interface CatalogViewProps {
   locale: Locale;
@@ -2867,22 +2868,10 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
                     : 'Direct strategic transit exit routes connecting Azerbaijani industrial and agro clusters to European, Mediterranean, Central Asian, and Gulf markets.'}
                 </p>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="text-[11px] font-bold bg-blue-50 text-blue-700 px-3 py-1 rounded-full border border-blue-100 font-mono">
-                  {CORRIDOR_ROUTES.length} Multimodal Çıxış Xətti
-                </span>
-              </div>
             </div>
 
-            {/* Video Section Placeholder */}
-            <div className="bg-[#0B1E33] text-white rounded-2xl overflow-hidden shadow-md border border-slate-800 aspect-video w-full flex flex-col items-center justify-center p-6 text-center">
-              <div className="w-16 h-16 rounded-full bg-white/10 border border-white/20 flex items-center justify-center mb-3 text-emerald-400">
-                <i className="fa-solid fa-play text-xl ml-0.5"></i>
-              </div>
-              <p className="text-sm font-semibold text-white/90">
-                {locale === 'TR' ? 'Video Alanı' : locale === 'AZ' ? 'Video Sahəsi' : 'Video Area'}
-              </p>
-            </div>
+            {/* Pure White AAA Animated Export Corridors Showcase */}
+            <ExportCorridorAnimation locale={locale} />
           </div>
         </div>
       ) : (
