@@ -1865,7 +1865,7 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
             </div>
 
             {/* Split in two — Buyers (Navy) | Sellers (Green) */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-7 sm:gap-8 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-7 sm:gap-8 items-stretch">
 
                 {/* ── LEFT: BUYERS ── */}
                 <div className="rounded-[20px] overflow-hidden bg-brandNavy p-6 sm:p-8 flex flex-col gap-5 min-h-[480px] shadow-sm">
