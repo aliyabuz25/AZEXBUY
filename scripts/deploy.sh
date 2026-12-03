@@ -96,3 +96,7 @@ else
 fi
 
 echo "==> Done! https://azexbuy.com/ will be updated shortly."
+
+if command -v osascript >/dev/null 2>&1; then
+  osascript -e 'display notification "Build, Git Push ve Portainer Stack #156 deploy tamamlandı!" with title "AZEXBUY Deploy" subtitle "https://azexbuy.com/" sound name "Glass"'
+fi
