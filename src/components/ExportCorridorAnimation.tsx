@@ -653,7 +653,7 @@ export const ExportCorridorAnimation: React.FC<ExportCorridorAnimationProps> = (
     const projVec = new THREE.Vector3();
 
     const animate = (now: number) => {
-      const tSec = (now - startTime) / 1000;
+      const tSec = Math.max(0, (now - startTime) / 1000);
 
       // Smooth architectural 3D camera motion (tilted elevated angle over Baku & Eurasia)
       camera.position.set(

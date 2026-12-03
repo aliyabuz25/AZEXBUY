@@ -48,8 +48,8 @@ export function optimizeImageUrl(url: string | undefined | null, targetWidth: nu
     return trimmed.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${targetWidth},c_limit/`);
   }
 
-  // Google lh3 UserContent optimization: dynamic width and modern WebP (-rw)
-  if (trimmed.includes('lh3.googleusercontent.com') && !trimmed.includes('=w')) {
+  // Google lh3 UserContent optimization: dynamic width and modern WebP (-rw), excluding aida-public (blocked by ORB)
+  if (trimmed.includes('lh3.googleusercontent.com') && !trimmed.includes('aida-public') && !trimmed.includes('=w')) {
     return `${trimmed}=w${targetWidth}-rw`;
   }
 

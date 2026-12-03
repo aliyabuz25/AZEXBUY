@@ -47,7 +47,7 @@ export const ServiceApplicationModal: React.FC<ServiceApplicationModalProps> = (
   onClose,
   onSubmit,
 }) => {
-  const { modalsConfig } = useLocalization();
+  const { modalsConfig, services: pillarServices } = useLocalization();
   const srvCfg = modalsConfig?.serviceModal;
   const [fullName, setFullName] = useState('');
   const [company, setCompany] = useState('');
@@ -239,60 +239,86 @@ export const ServiceApplicationModal: React.FC<ServiceApplicationModalProps> = (
                   </div>
 
                   {/* Multiple-select Service Scope Items */}
-                  {Array.isArray((activeService as any).items) && (activeService as any).items.length > 0 && (
-                    <div className="mt-3">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-[11px] font-semibold text-slate-600">
-                          {locale === 'AZ'
-                            ? 'Xidmət Bəndləri (çoxlu seçim)'
-                            : locale === 'TR'
-                            ? 'Hizmet Kapsamı (çoklu seçim)'
-                            : locale === 'RU'
-                            ? 'Пункты услуги (множественный выбор)'
-                            : 'Service Scope Items (multiple select)'}
-                        </span>
-                        {selectedItems.length > 0 && (
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                            {selectedItems.length} {t('selectedBadge', locale)}
+                  {(() => {
+                    const matchedPillar = (pillarServices || []).find(
+                      (p: any) => p.id === activeService.id || p.id === preselectedServiceId
+                    );
+                    const rawItems: any[] =
+                      Array.isArray((activeService as any).items) && (activeService as any).items.length > 0
+                        ? (activeService as any).items
+                        : Array.isArray((matchedPillar as any)?.items) && (matchedPillar as any).items.length > 0
+                        ? (matchedPillar as any).items
+                        : Array.isArray((activeService as any).scope?.[locale])
+                        ? (activeService as any).scope[locale]
+                        : Array.isArray((activeService as any).scope?.AZ)
+                        ? (activeService as any).scope.AZ
+                        : [];
+                    const itemLabels: string[] = Array.from(
+                      new Set([
+                        ...rawItems
+                          .map((it: any) =>
+                            typeof it === 'string'
+                              ? it
+                              : it.title
+                              ? getLocalizedText(it.title, locale)
+                              : getLocalizedText(it, locale)
+                          )
+                          .filter(Boolean),
+                        ...(preselectedItems || []),
+                      ])
+                    );
+                    if (itemLabels.length === 0) return null;
+                    return (
+                      <div className="mt-3">
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="text-[11px] font-semibold text-slate-600">
+                            {locale === 'AZ'
+                              ? 'Xidmət Bəndləri (çoxlu seçim)'
+                              : locale === 'TR'
+                              ? 'Hizmet Kapsamı (çoklu seçim)'
+                              : locale === 'RU'
+                              ? 'Пункты услуги (множественный выбор)'
+                              : 'Service Scope Items (multiple select)'}
                           </span>
-                        )}
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                        {(activeService as any).items.map((it: any, idx: number) => {
-                          const itemLabel = typeof it === 'string'
-                            ? it
-                            : (it.title ? getLocalizedText(it.title, locale) : getLocalizedText(it, locale));
-                          if (!itemLabel) return null;
-                          const isChecked = selectedItems.includes(itemLabel);
-                          return (
-                            <button
-                              key={idx}
-                              type="button"
-                              role="checkbox"
-                              aria-checked={isChecked}
-                              onClick={() => toggleModalItem(itemLabel)}
-                              className={`text-left px-2.5 py-2 rounded-lg border text-xs flex items-center gap-2 transition-all cursor-pointer ${
-                                isChecked
-                                  ? 'bg-emerald-50/70 border-emerald-400 text-emerald-900 font-semibold shadow-2xs'
-                                  : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
-                              }`}
-                            >
-                              <span
-                                className={`w-4 h-4 rounded flex items-center justify-center shrink-0 text-[9px] border transition-colors ${
+                          {selectedItems.length > 0 && (
+                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                              {selectedItems.length} {t('selectedBadge', locale)}
+                            </span>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          {itemLabels.map((itemLabel, idx) => {
+                            const isChecked = selectedItems.includes(itemLabel);
+                            return (
+                              <button
+                                key={idx}
+                                type="button"
+                                role="checkbox"
+                                aria-checked={isChecked}
+                                onClick={() => toggleModalItem(itemLabel)}
+                                className={`text-left px-2.5 py-2 rounded-lg border text-xs flex items-center gap-2 transition-all cursor-pointer ${
                                   isChecked
-                                    ? 'bg-emerald-600 border-emerald-600 text-white'
-                                    : 'bg-white border-slate-300 text-transparent'
+                                    ? 'bg-emerald-50/70 border-emerald-400 text-emerald-900 font-semibold shadow-2xs'
+                                    : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                                 }`}
                               >
-                                <i className="fa-solid fa-check"></i>
-                              </span>
-                              <span className="leading-snug">{itemLabel}</span>
-                            </button>
-                          );
-                        })}
+                                <span
+                                  className={`w-4 h-4 rounded flex items-center justify-center shrink-0 text-[9px] border transition-colors ${
+                                    isChecked
+                                      ? 'bg-emerald-600 border-emerald-600 text-white'
+                                      : 'bg-white border-slate-300 text-transparent'
+                                  }`}
+                                >
+                                  <i className="fa-solid fa-check"></i>
+                                </span>
+                                <span className="leading-snug">{itemLabel}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    );
+                  })()}
                 </div>
               )}
 

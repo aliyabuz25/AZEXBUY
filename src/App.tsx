@@ -425,6 +425,7 @@ export default function App() {
       createdAt: '2026-01-01',
       title: p.title,
       description: p.subtitle,
+      items: p.items,
       scope: {
         AZ: (p.items || []).map((it: any) => (typeof it === 'object' ? it.AZ || it.EN || '' : it)),
         EN: (p.items || []).map((it: any) => (typeof it === 'object' ? it.EN || it.AZ || '' : it)),
