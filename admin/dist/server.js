@@ -1,6 +1,8 @@
 // src/server.ts
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
+import xss from "xss";
 import path3 from "node:path";
 import fs3 from "node:fs";
 import http from "node:http";
@@ -3795,9 +3797,66 @@ var __filename3 = fileURLToPath3(import.meta.url);
 var __dirname3 = path3.dirname(__filename3);
 var ROOT_DIR2 = path3.join(__dirname3, "..");
 var app = express();
+app.disable("x-powered-by");
+app.use(helmet({
+  contentSecurityPolicy: false,
+  crossOriginResourcePolicy: { policy: "cross-origin" }
+}));
 var PORT = process.env.PORT || 4200;
 app.use(cors({ origin: "*" }));
 app.use(express.json({ limit: "50mb" }));
+var SQLI_PATTERNS = [
+  /(\bUNION\b\s+\bSELECT\b)/i,
+  /(\bSELECT\b.+\bFROM\b.+\bWHERE\b)/i,
+  /(;\s*(DROP|DELETE|ALTER|TRUNCATE|INSERT|UPDATE)\s+)/i,
+  /(\b(SLEEP|BENCHMARK|WAITFOR\s+DELAY)\s*\()/i,
+  /(['"]\s*OR\s+['"]?\d+['"]?\s*=\s*['"]?\d+)/i
+];
+var XSS_SKIP_KEYS = /* @__PURE__ */ new Set(["password", "currentPassword", "newPassword", "token", "jwt", "contentHtml", "html", "bodyHtml"]);
+function sanitizeValue(val, key = "") {
+  if (typeof val === "string") {
+    if (XSS_SKIP_KEYS.has(key)) return val;
+    return xss(val, {
+      whiteList: {},
+      stripIgnoreTag: false,
+      stripIgnoreTagBody: ["script", "style"]
+    });
+  }
+  if (Array.isArray(val)) return val.map((item) => sanitizeValue(item, key));
+  if (val && typeof val === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(val)) {
+      out[k] = sanitizeValue(v, k);
+    }
+    return out;
+  }
+  return val;
+}
+function hasSqlInjection(val, depth = 0) {
+  if (depth > 6 || val == null) return false;
+  if (typeof val === "string") {
+    return SQLI_PATTERNS.some((re) => re.test(val));
+  }
+  if (Array.isArray(val)) return val.some((item) => hasSqlInjection(item, depth + 1));
+  if (typeof val === "object") {
+    return Object.entries(val).some(([k, v]) => !XSS_SKIP_KEYS.has(k) && hasSqlInjection(v, depth + 1));
+  }
+  return false;
+}
+app.use((req, res, next) => {
+  const isAuthAdminWrite = Boolean(req.headers.authorization) && (req.path.startsWith("/api/azexbuy/content") || req.path.startsWith("/api/azexbuy/strings") || req.path.startsWith("/api/azexbuy/articles") || req.path.startsWith("/api/articles") || req.path.startsWith("/api/backup"));
+  if (!isAuthAdminWrite) {
+    if (hasSqlInjection(req.query) || hasSqlInjection(req.body)) {
+      const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
+      writeLog("security", "warn", { ip, method: req.method, path: req.path, message: "SQL Injection c\u0259hdi blokland\u0131" });
+      return res.status(400).json({ success: false, error: "T\u0259hl\xFCk\u0259li sor\u011Fu blokland\u0131" });
+    }
+    if (req.body && typeof req.body === "object") {
+      req.body = sanitizeValue(req.body);
+    }
+  }
+  next();
+});
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 app.use((_req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -3882,7 +3941,7 @@ if (fs3.existsSync(clientDist)) {
 if (fs3.existsSync(azexbuyDist)) {
   app.use(express.static(azexbuyDist));
 }
-app.use("/uploads", express.static(path3.join(ROOT_DIR2, "uploads")));
+app.use("/uploads", express.static(path3.join(ROOT_DIR2, "uploads"), { maxAge: "365d", immutable: true }));
 var storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
     const config = Database.getUploadConfig();
@@ -4010,6 +4069,48 @@ app.get(["/api/health", "/health"], (_req, res) => {
     version: "2.4.3"
   });
 });
+var LOGIN_MAX_ATTEMPTS = 5;
+var LOGIN_WINDOW_MS = 15 * 60 * 1e3;
+var LOGIN_LOCKOUT_MS = 15 * 60 * 1e3;
+var loginAttempts = /* @__PURE__ */ new Map();
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of loginAttempts.entries()) {
+    if (v.lockedUntil < now && now - v.firstAttemptAt > LOGIN_WINDOW_MS) {
+      loginAttempts.delete(k);
+    }
+  }
+}, 10 * 60 * 1e3).unref?.();
+function getLockoutRemainingSec(ip, userKey) {
+  const now = Date.now();
+  for (const key of [`ip:${ip}`, `pair:${ip}:${userKey}`]) {
+    const entry = loginAttempts.get(key);
+    if (entry && entry.lockedUntil > now) {
+      return Math.ceil((entry.lockedUntil - now) / 1e3);
+    }
+  }
+  return 0;
+}
+function recordFailedLogin(ip, userKey) {
+  const now = Date.now();
+  let maxCount = 0;
+  let locked = false;
+  for (const key of [`ip:${ip}`, `pair:${ip}:${userKey}`]) {
+    const prev = loginAttempts.get(key);
+    const entry = !prev || now - prev.firstAttemptAt > LOGIN_WINDOW_MS ? { count: 1, firstAttemptAt: now, lockedUntil: 0 } : { ...prev, count: prev.count + 1 };
+    if (entry.count >= LOGIN_MAX_ATTEMPTS) {
+      entry.lockedUntil = now + LOGIN_LOCKOUT_MS;
+      locked = true;
+    }
+    loginAttempts.set(key, entry);
+    if (entry.count > maxCount) maxCount = entry.count;
+  }
+  return { attempts: maxCount, locked };
+}
+function clearFailedLogins(ip, userKey) {
+  loginAttempts.delete(`ip:${ip}`);
+  loginAttempts.delete(`pair:${ip}:${userKey}`);
+}
 app.post("/api/auth/login", async (req, res) => {
   const { username, password } = req.body;
   if (!username || !password) {
@@ -4020,25 +4121,41 @@ app.post("/api/auth/login", async (req, res) => {
   }
   const inputUser = String(username).trim().toLowerCase();
   const failIp = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
+  const lockedSec = getLockoutRemainingSec(failIp, inputUser);
+  if (lockedSec > 0) {
+    const mins = Math.ceil(lockedSec / 60);
+    res.setHeader("Retry-After", String(lockedSec));
+    writeLog("security", "warn", { ip: failIp, message: `Brute-force blokland\u0131: ${inputUser} (${lockedSec}s qal\u0131b)` });
+    return res.status(429).json({
+      success: false,
+      error: `\xC7ox sayda u\u011Fursuz c\u0259hd. Z\u0259hm\u0259t olmasa ${mins} d\u0259qiq\u0259 sonra yenid\u0259n c\u0259hd edin.`,
+      retryAfterSeconds: lockedSec
+    });
+  }
   const dbUser = mainDb.prepare(
     "SELECT * FROM admin_users WHERE (username = ? OR email = ?)"
   ).get(inputUser, inputUser);
   if (!dbUser) {
-    writeLog("security", "warn", { ip: failIp, message: `U\u011Fursuz giri\u015F c\u0259hdi: ${username}`, extra: { username } });
-    return res.status(401).json({
+    const { attempts, locked } = recordFailedLogin(failIp, inputUser);
+    writeLog("security", "warn", { ip: failIp, message: `U\u011Fursuz giri\u015F c\u0259hdi (${attempts}/${LOGIN_MAX_ATTEMPTS}): ${username}`, extra: { username, locked } });
+    await new Promise((r) => setTimeout(r, Math.min(attempts * 300, 1500)));
+    return res.status(locked ? 429 : 401).json({
       success: false,
-      error: "\u0130stifad\u0259\xE7i ad\u0131 v\u0259 ya \u015Fifr\u0259 yanl\u0131\u015Fd\u0131r"
+      error: locked ? "\xC7ox sayda u\u011Fursuz c\u0259hd. Hesab 15 d\u0259qiq\u0259lik blokland\u0131." : "\u0130stifad\u0259\xE7i ad\u0131 v\u0259 ya \u015Fifr\u0259 yanl\u0131\u015Fd\u0131r"
     });
   }
   const isLegacyPlain = !dbUser.password.startsWith("$2");
   const passwordMatch = isLegacyPlain ? dbUser.password === password : await bcrypt.compare(password, dbUser.password);
   if (!passwordMatch) {
-    writeLog("security", "warn", { ip: failIp, message: `U\u011Fursuz giri\u015F c\u0259hdi: ${username}`, extra: { username } });
-    return res.status(401).json({
+    const { attempts, locked } = recordFailedLogin(failIp, inputUser);
+    writeLog("security", "warn", { ip: failIp, message: `U\u011Fursuz giri\u015F c\u0259hdi (${attempts}/${LOGIN_MAX_ATTEMPTS}): ${username}`, extra: { username, locked } });
+    await new Promise((r) => setTimeout(r, Math.min(attempts * 300, 1500)));
+    return res.status(locked ? 429 : 401).json({
       success: false,
-      error: "\u0130stifad\u0259\xE7i ad\u0131 v\u0259 ya \u015Fifr\u0259 yanl\u0131\u015Fd\u0131r"
+      error: locked ? "\xC7ox sayda u\u011Fursuz c\u0259hd. Hesab 15 d\u0259qiq\u0259lik blokland\u0131." : "\u0130stifad\u0259\xE7i ad\u0131 v\u0259 ya \u015Fifr\u0259 yanl\u0131\u015Fd\u0131r"
     });
   }
+  clearFailedLogins(failIp, inputUser);
   if (isLegacyPlain) {
     const hashed = await bcrypt.hash(password, BCRYPT_ROUNDS);
     mainDb.prepare("UPDATE admin_users SET password = ? WHERE id = ?").run(hashed, dbUser.id);
@@ -6076,7 +6193,7 @@ app.post("/api/azexbuy/upload-image", requireAuth, (req, res) => {
     res.json({ success: true, url, filename: req.file.filename });
   });
 });
-app.use("/uploads/azexbuy", express.static(azexbuyUploadDir));
+app.use("/uploads/azexbuy", express.static(azexbuyUploadDir, { maxAge: "365d", immutable: true }));
 app.get("/api/azexbuy/content", async (req, res) => {
   const cached = await azGet("azexbuy:content");
   if (cached) return res.json(JSON.parse(cached));

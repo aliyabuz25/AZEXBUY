@@ -31,9 +31,10 @@ if [[ -f "$ROOT_DIR/.env.deploy" ]]; then
   source "$ROOT_DIR/.env.deploy"
 fi
 
-echo "==> [1/3] Typecheck & Production Build..."
+echo "==> [1/3] Typecheck & Production Build (Frontend + Admin)..."
 npx tsc --noEmit
 npm run build
+(cd "$ROOT_DIR/admin" && npm run build)
 
 echo "==> [2/3] Git Commit & Push to main..."
 git add -A

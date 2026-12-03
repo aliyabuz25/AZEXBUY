@@ -5770,6 +5770,7 @@ export const AzexbuyCMSView: React.FC<AzexbuyCMSViewProps> = () => {
                 </div>
 
                 <SaveBar onSave={() => saveContent(content)} saving={saving} saved={saved} />
+              </>
             );
           })()}
 
