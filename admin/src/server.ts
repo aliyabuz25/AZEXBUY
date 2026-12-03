@@ -281,7 +281,63 @@ app.get(['/api/health', '/health'], (_req: Request, res: Response) => {
   });
 });
 
-// 0. Login & Session Management
+// 0. Login & Session Management — Brute-Force Protection (5 attempts / 15 min lockout)
+interface BruteForceEntry {
+  count: number;
+  firstAttemptAt: number;
+  lockedUntil: number;
+}
+const LOGIN_MAX_ATTEMPTS = 5;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;   // 15 minutes
+const LOGIN_LOCKOUT_MS = 15 * 60 * 1000;  // 15 minutes
+const loginAttempts = new Map<string, BruteForceEntry>();
+
+// Periodic cleanup of expired brute-force entries every 10 minutes
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of loginAttempts.entries()) {
+    if (v.lockedUntil < now && now - v.firstAttemptAt > LOGIN_WINDOW_MS) {
+      loginAttempts.delete(k);
+    }
+  }
+}, 10 * 60 * 1000).unref?.();
+
+function getLockoutRemainingSec(ip: string, userKey: string): number {
+  const now = Date.now();
+  for (const key of [`ip:${ip}`, `pair:${ip}:${userKey}`]) {
+    const entry = loginAttempts.get(key);
+    if (entry && entry.lockedUntil > now) {
+      return Math.ceil((entry.lockedUntil - now) / 1000);
+    }
+  }
+  return 0;
+}
+
+function recordFailedLogin(ip: string, userKey: string): { attempts: number; locked: boolean } {
+  const now = Date.now();
+  let maxCount = 0;
+  let locked = false;
+  for (const key of [`ip:${ip}`, `pair:${ip}:${userKey}`]) {
+    const prev = loginAttempts.get(key);
+    const entry: BruteForceEntry =
+      !prev || now - prev.firstAttemptAt > LOGIN_WINDOW_MS
+        ? { count: 1, firstAttemptAt: now, lockedUntil: 0 }
+        : { ...prev, count: prev.count + 1 };
+    if (entry.count >= LOGIN_MAX_ATTEMPTS) {
+      entry.lockedUntil = now + LOGIN_LOCKOUT_MS;
+      locked = true;
+    }
+    loginAttempts.set(key, entry);
+    if (entry.count > maxCount) maxCount = entry.count;
+  }
+  return { attempts: maxCount, locked };
+}
+
+function clearFailedLogins(ip: string, userKey: string): void {
+  loginAttempts.delete(`ip:${ip}`);
+  loginAttempts.delete(`pair:${ip}:${userKey}`);
+}
+
 app.post('/api/auth/login', async (req: Request, res: Response) => {
   const { username, password } = req.body;
 
@@ -295,16 +351,32 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
   const inputUser = String(username).trim().toLowerCase();
   const failIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || 'unknown';
 
+  const lockedSec = getLockoutRemainingSec(failIp, inputUser);
+  if (lockedSec > 0) {
+    const mins = Math.ceil(lockedSec / 60);
+    res.setHeader('Retry-After', String(lockedSec));
+    writeLog('security', 'warn', { ip: failIp, message: `Brute-force bloklandı: ${inputUser} (${lockedSec}s qalıb)` });
+    return res.status(429).json({
+      success: false,
+      error: `Çox sayda uğursuz cəhd. Zəhmət olmasa ${mins} dəqiqə sonra yenidən cəhd edin.`,
+      retryAfterSeconds: lockedSec
+    });
+  }
+
   // Look up user in SQLite admin_users table (by username or email)
   const dbUser = mainDb.prepare(
     'SELECT * FROM admin_users WHERE (username = ? OR email = ?)'
   ).get(inputUser, inputUser) as any;
 
   if (!dbUser) {
-    writeLog('security', 'warn', { ip: failIp, message: `Uğursuz giriş cəhdi: ${username}`, extra: { username } });
-    return res.status(401).json({
+    const { attempts, locked } = recordFailedLogin(failIp, inputUser);
+    writeLog('security', 'warn', { ip: failIp, message: `Uğursuz giriş cəhdi (${attempts}/${LOGIN_MAX_ATTEMPTS}): ${username}`, extra: { username, locked } });
+    await new Promise(r => setTimeout(r, Math.min(attempts * 300, 1500)));
+    return res.status(locked ? 429 : 401).json({
       success: false,
-      error: 'İstifadəçi adı və ya şifrə yanlışdır'
+      error: locked
+        ? 'Çox sayda uğursuz cəhd. Hesab 15 dəqiqəlik bloklandı.'
+        : 'İstifadəçi adı və ya şifrə yanlışdır'
     });
   }
 
@@ -315,12 +387,19 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
     : await bcrypt.compare(password, dbUser.password);
 
   if (!passwordMatch) {
-    writeLog('security', 'warn', { ip: failIp, message: `Uğursuz giriş cəhdi: ${username}`, extra: { username } });
-    return res.status(401).json({
+    const { attempts, locked } = recordFailedLogin(failIp, inputUser);
+    writeLog('security', 'warn', { ip: failIp, message: `Uğursuz giriş cəhdi (${attempts}/${LOGIN_MAX_ATTEMPTS}): ${username}`, extra: { username, locked } });
+    await new Promise(r => setTimeout(r, Math.min(attempts * 300, 1500)));
+    return res.status(locked ? 429 : 401).json({
       success: false,
-      error: 'İstifadəçi adı və ya şifrə yanlışdır'
+      error: locked
+        ? 'Çox sayda uğursuz cəhd. Hesab 15 dəqiqəlik bloklandı.'
+        : 'İstifadəçi adı və ya şifrə yanlışdır'
     });
   }
+
+  // Successful auth — clear brute-force counters
+  clearFailedLogins(failIp, inputUser);
 
   // Migrate legacy plain-text password to bcrypt hash on successful login
   if (isLegacyPlain) {
