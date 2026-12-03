@@ -18,14 +18,22 @@ export function bbcodeToHtml(input: string): string {
     .replace(/\[left\]([\s\S]*?)\[\/left\]/gi,     '<div style="text-align:left">$1</div>')
     .replace(/\[center\]([\s\S]*?)\[\/center\]/gi, '<div style="text-align:center">$1</div>')
     .replace(/\[right\]([\s\S]*?)\[\/right\]/gi,   '<div style="text-align:right">$1</div>')
-    // URL
-    .replace(/\[url=([^\]]+)\]([\s\S]*?)\[\/url\]/gi,
-      '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#0075D5;text-decoration:underline;font-weight:500">$2</a>')
-    .replace(/\[url\]([\s\S]*?)\[\/url\]/gi,
-      '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#0075D5;text-decoration:underline;font-weight:500">$1</a>')
-    // Image
-    .replace(/\[img\]([\s\S]*?)\[\/img\]/gi,
-      '<img src="$1" alt="" loading="lazy" decoding="async" style="max-width:100%;height:auto;border-radius:6px;margin:.4em 0;display:block" />')
+    // URL (block javascript:/vbscript:/data: XSS protocols)
+    .replace(/\[url=([^\]]+)\]([\s\S]*?)\[\/url\]/gi, (_: string, href: string, text: string) => {
+      const safeHref = /^\s*(javascript|vbscript|data):/i.test(href) ? '#' : href.trim();
+      return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" style="color:#0075D5;text-decoration:underline;font-weight:500">${text}</a>`;
+    })
+    .replace(/\[url\]([\s\S]*?)\[\/url\]/gi, (_: string, href: string) => {
+      const safeHref = /^\s*(javascript|vbscript|data):/i.test(href) ? '#' : href.trim();
+      return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" style="color:#0075D5;text-decoration:underline;font-weight:500">${safeHref}</a>`;
+    })
+    // Image (block javascript:/vbscript: protocols)
+    .replace(/\[img\]([\s\S]*?)\[\/img\]/gi, (_: string, src: string) => {
+      const safeSrc = /^\s*(javascript|vbscript):/i.test(src) ? '' : src.trim();
+      return safeSrc
+        ? `<img src="${safeSrc}" alt="" loading="lazy" decoding="async" style="max-width:100%;height:auto;border-radius:6px;margin:.4em 0;display:block" />`
+        : '';
+    })
     // Quote
     .replace(/\[quote=([^\]]+)\]([\s\S]*?)\[\/quote\]/gi,
       '<blockquote style="border-left:4px solid #00243E;margin:1em 0;padding:.6em 1em;background:#D4E9F4;border-radius:0 6px 6px 0;color:#00243E"><strong>$1:</strong><br>$2</blockquote>')

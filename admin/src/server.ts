@@ -1,6 +1,7 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import xss from 'xss';
 import path from 'node:path';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -31,6 +32,72 @@ const PORT = process.env.PORT || 4200;
 
 app.use(cors({ origin: '*' }));
 app.use(express.json({ limit: '50mb' }));
+
+// ─── Global XSS Sanitization & SQL Injection WAF Guard ──────────────────────
+const SQLI_PATTERNS = [
+  /(\bUNION\b\s+\bSELECT\b)/i,
+  /(\bSELECT\b.+\bFROM\b.+\bWHERE\b)/i,
+  /(;\s*(DROP|DELETE|ALTER|TRUNCATE|INSERT|UPDATE)\s+)/i,
+  /(\b(SLEEP|BENCHMARK|WAITFOR\s+DELAY)\s*\()/i,
+  /(['"]\s*OR\s+['"]?\d+['"]?\s*=\s*['"]?\d+)/i,
+];
+
+const XSS_SKIP_KEYS = new Set(['password', 'currentPassword', 'newPassword', 'token', 'jwt', 'contentHtml', 'html', 'bodyHtml']);
+
+function sanitizeValue(val: any, key = ''): any {
+  if (typeof val === 'string') {
+    if (XSS_SKIP_KEYS.has(key)) return val;
+    // Strip dangerous script/event handlers while keeping safe text intact
+    return xss(val, {
+      whiteList: {},
+      stripIgnoreTag: false,
+      stripIgnoreTagBody: ['script', 'style'],
+    });
+  }
+  if (Array.isArray(val)) return val.map((item) => sanitizeValue(item, key));
+  if (val && typeof val === 'object') {
+    const out: Record<string, any> = {};
+    for (const [k, v] of Object.entries(val)) {
+      out[k] = sanitizeValue(v, k);
+    }
+    return out;
+  }
+  return val;
+}
+
+function hasSqlInjection(val: any, depth = 0): boolean {
+  if (depth > 6 || val == null) return false;
+  if (typeof val === 'string') {
+    return SQLI_PATTERNS.some((re) => re.test(val));
+  }
+  if (Array.isArray(val)) return val.some((item) => hasSqlInjection(item, depth + 1));
+  if (typeof val === 'object') {
+    return Object.entries(val).some(([k, v]) => !XSS_SKIP_KEYS.has(k) && hasSqlInjection(v, depth + 1));
+  }
+  return false;
+}
+
+app.use((req: Request, res: Response, next: any) => {
+  const isAuthAdminWrite =
+    Boolean(req.headers.authorization) &&
+    (req.path.startsWith('/api/azexbuy/content') ||
+      req.path.startsWith('/api/azexbuy/strings') ||
+      req.path.startsWith('/api/azexbuy/articles') ||
+      req.path.startsWith('/api/articles') ||
+      req.path.startsWith('/api/backup'));
+
+  if (!isAuthAdminWrite) {
+    if (hasSqlInjection(req.query) || hasSqlInjection(req.body)) {
+      const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || 'unknown';
+      writeLog('security', 'warn', { ip, method: req.method, path: req.path, message: 'SQL Injection cəhdi bloklandı' });
+      return res.status(400).json({ success: false, error: 'Təhlükəli sorğu bloklandı' });
+    }
+    if (req.body && typeof req.body === 'object') {
+      req.body = sanitizeValue(req.body);
+    }
+  }
+  next();
+});
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // ── Security Headers ──────────────────────────────────────────────────────────
