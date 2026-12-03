@@ -533,8 +533,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           /* ── GRID MODE (SLEEK & CLEAN CARDS) ── */
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {paginated.map((product) => {
-                const isShortlisted = shortlistedIds.includes(product.id);
+              {paginated.map((product, pIdx) => {
                 return (
                   <div
                     key={product.id}
@@ -549,6 +548,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         <SafeImage
                           src={product.image}
                           alt={getLocalizedText(product.name, locale)}
+                          targetWidth={420}
+                          loading={pIdx < 6 ? 'eager' : 'lazy'}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                           fallbackIcon="fa-regular fa-image"
                           fallbackText={pagLabels.noImage}

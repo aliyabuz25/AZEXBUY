@@ -4,7 +4,9 @@ import helmet from 'helmet';
 import xss from 'xss';
 import path from 'node:path';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import http from 'node:http';
+import sharp from 'sharp';
 import { spawn, ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
@@ -190,6 +192,73 @@ if (fs.existsSync(azexbuyDist)) {
 }
 
 app.use('/uploads', express.static(path.join(ROOT_DIR, 'uploads'), { maxAge: '365d', immutable: true }));
+
+// ─── Fast WebP Image Optimizer & Disk Cache (/api/img?url=...&w=480) ─────────
+const IMG_CACHE_DIR = path.join(ROOT_DIR, 'data', 'img-cache');
+fs.mkdirSync(IMG_CACHE_DIR, { recursive: true });
+
+const ALLOWED_IMG_HOSTS = new Set([
+  'lh3.googleusercontent.com',
+  'images.unsplash.com',
+  'images.pexels.com',
+  'res.cloudinary.com',
+]);
+
+app.get('/api/img', async (req: Request, res: Response) => {
+  try {
+    const rawUrl = String(req.query.url || '').trim();
+    const width = Math.min(Math.max(parseInt(String(req.query.w || '600'), 10) || 600, 120), 1600);
+    const quality = Math.min(Math.max(parseInt(String(req.query.q || '76'), 10) || 76, 40), 90);
+    if (!rawUrl) return res.status(400).end();
+
+    const cacheKey = crypto.createHash('sha1').update(`${rawUrl}|${width}|${quality}`).digest('hex');
+    const cacheFile = path.join(IMG_CACHE_DIR, `${cacheKey}.webp`);
+
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('Content-Type', 'image/webp');
+
+    if (fs.existsSync(cacheFile)) {
+      return res.sendFile(cacheFile);
+    }
+
+    let inputBuffer: Buffer;
+    if (rawUrl.startsWith('/uploads/')) {
+      const safeRel = path.normalize(rawUrl).replace(/^(\.\.[/\\])+/, '');
+      const localPath = path.join(ROOT_DIR, safeRel);
+      if (!localPath.startsWith(path.join(ROOT_DIR, 'uploads')) || !fs.existsSync(localPath)) {
+        return res.status(404).end();
+      }
+      inputBuffer = fs.readFileSync(localPath);
+    } else {
+      let parsed: URL;
+      try {
+        parsed = new URL(rawUrl);
+      } catch {
+        return res.status(400).end();
+      }
+      if (!['http:', 'https:'].includes(parsed.protocol) || !ALLOWED_IMG_HOSTS.has(parsed.hostname)) {
+        return res.status(403).end();
+      }
+      const upstream = await fetch(parsed.toString(), {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; AzexbuyImageOptimizer/1.0)' },
+        signal: AbortSignal.timeout(12000),
+      });
+      if (!upstream.ok) return res.status(upstream.status).end();
+      inputBuffer = Buffer.from(await upstream.arrayBuffer());
+    }
+
+    const webpBuffer = await sharp(inputBuffer)
+      .rotate()
+      .resize({ width, withoutEnlargement: true })
+      .webp({ quality, effort: 4 })
+      .toBuffer();
+
+    fs.writeFile(cacheFile, webpBuffer, () => {});
+    return res.send(webpBuffer);
+  } catch {
+    return res.status(502).end();
+  }
+});
 
 // Dynamic Multer Storage & Middleware
 const storage = multer.diskStorage({

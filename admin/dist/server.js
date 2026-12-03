@@ -5,7 +5,9 @@ import helmet from "helmet";
 import xss from "xss";
 import path3 from "node:path";
 import fs3 from "node:fs";
+import crypto2 from "node:crypto";
 import http from "node:http";
+import sharp from "sharp";
 import { spawn } from "node:child_process";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
 import multer from "multer";
@@ -3942,6 +3944,60 @@ if (fs3.existsSync(azexbuyDist)) {
   app.use(express.static(azexbuyDist));
 }
 app.use("/uploads", express.static(path3.join(ROOT_DIR2, "uploads"), { maxAge: "365d", immutable: true }));
+var IMG_CACHE_DIR = path3.join(ROOT_DIR2, "data", "img-cache");
+fs3.mkdirSync(IMG_CACHE_DIR, { recursive: true });
+var ALLOWED_IMG_HOSTS = /* @__PURE__ */ new Set([
+  "lh3.googleusercontent.com",
+  "images.unsplash.com",
+  "images.pexels.com",
+  "res.cloudinary.com"
+]);
+app.get("/api/img", async (req, res) => {
+  try {
+    const rawUrl = String(req.query.url || "").trim();
+    const width = Math.min(Math.max(parseInt(String(req.query.w || "600"), 10) || 600, 120), 1600);
+    const quality = Math.min(Math.max(parseInt(String(req.query.q || "76"), 10) || 76, 40), 90);
+    if (!rawUrl) return res.status(400).end();
+    const cacheKey = crypto2.createHash("sha1").update(`${rawUrl}|${width}|${quality}`).digest("hex");
+    const cacheFile = path3.join(IMG_CACHE_DIR, `${cacheKey}.webp`);
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    res.setHeader("Content-Type", "image/webp");
+    if (fs3.existsSync(cacheFile)) {
+      return res.sendFile(cacheFile);
+    }
+    let inputBuffer;
+    if (rawUrl.startsWith("/uploads/")) {
+      const safeRel = path3.normalize(rawUrl).replace(/^(\.\.[/\\])+/, "");
+      const localPath = path3.join(ROOT_DIR2, safeRel);
+      if (!localPath.startsWith(path3.join(ROOT_DIR2, "uploads")) || !fs3.existsSync(localPath)) {
+        return res.status(404).end();
+      }
+      inputBuffer = fs3.readFileSync(localPath);
+    } else {
+      let parsed;
+      try {
+        parsed = new URL(rawUrl);
+      } catch {
+        return res.status(400).end();
+      }
+      if (!["http:", "https:"].includes(parsed.protocol) || !ALLOWED_IMG_HOSTS.has(parsed.hostname)) {
+        return res.status(403).end();
+      }
+      const upstream = await fetch(parsed.toString(), {
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; AzexbuyImageOptimizer/1.0)" },
+        signal: AbortSignal.timeout(12e3)
+      });
+      if (!upstream.ok) return res.status(upstream.status).end();
+      inputBuffer = Buffer.from(await upstream.arrayBuffer());
+    }
+    const webpBuffer = await sharp(inputBuffer).rotate().resize({ width, withoutEnlargement: true }).webp({ quality, effort: 4 }).toBuffer();
+    fs3.writeFile(cacheFile, webpBuffer, () => {
+    });
+    return res.send(webpBuffer);
+  } catch {
+    return res.status(502).end();
+  }
+});
 var storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
     const config = Database.getUploadConfig();

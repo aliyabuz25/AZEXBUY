@@ -9,11 +9,12 @@ export function optimizeImageUrl(url: string | undefined | null, targetWidth: nu
   const trimmed = url.trim();
   if (!trimmed) return '';
 
-  // Unsplash CDN optimization: WebP/AVIF auto-format, quality 75, target width
+  // Unsplash CDN optimization: WebP auto-format, quality 75, target width
   if (trimmed.includes('images.unsplash.com')) {
     try {
       const u = new URL(trimmed);
       u.searchParams.set('auto', 'format');
+      u.searchParams.set('fm', 'webp');
       if (!u.searchParams.has('q') || Number(u.searchParams.get('q')) > 75) {
         u.searchParams.set('q', '75');
       }
@@ -25,6 +26,16 @@ export function optimizeImageUrl(url: string | undefined | null, targetWidth: nu
     } catch {
       return trimmed;
     }
+  }
+
+  // Local uploaded images -> backend WebP resizer & 1-year disk cache
+  if (trimmed.startsWith('/uploads/') && !trimmed.endsWith('.svg')) {
+    return `/api/img?url=${encodeURIComponent(trimmed)}&w=${targetWidth}`;
+  }
+
+  // Google aida-public images (large raw PNG/JPGs) -> backend WebP resizer & disk cache (also avoids ORB)
+  if (trimmed.includes('lh3.googleusercontent.com/aida-public')) {
+    return `/api/img?url=${encodeURIComponent(trimmed)}&w=${targetWidth}`;
   }
 
   // Pexels CDN optimization
@@ -48,7 +59,7 @@ export function optimizeImageUrl(url: string | undefined | null, targetWidth: nu
     return trimmed.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${targetWidth},c_limit/`);
   }
 
-  // Google lh3 UserContent optimization: dynamic width and modern WebP (-rw), excluding aida-public (blocked by ORB)
+  // Standard Google lh3 UserContent optimization
   if (trimmed.includes('lh3.googleusercontent.com') && !trimmed.includes('aida-public') && !trimmed.includes('=w')) {
     return `${trimmed}=w${targetWidth}-rw`;
   }
@@ -76,17 +87,25 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   ...props
 }) => {
   const [error, setError] = useState(false);
+  const [usedFallbackSrc, setUsedFallbackSrc] = useState(false);
   const [loadingState, setLoadingState] = useState(Boolean(src));
   const imgRef = useRef<HTMLImageElement>(null);
 
   const optimizedSrc = optimizeImageUrl(src, targetWidth);
+  const activeSrc = usedFallbackSrc ? (src || '') : optimizedSrc;
   const isInvalid = !src || typeof src !== 'string' || !src.trim() || src.includes('1542838132-92c53300491e');
+
+  useEffect(() => {
+    setError(false);
+    setUsedFallbackSrc(false);
+    setLoadingState(Boolean(src));
+  }, [src]);
 
   useEffect(() => {
     if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
       setLoadingState(false);
     }
-  }, [optimizedSrc]);
+  }, [activeSrc]);
 
   if (isInvalid || error) {
     return (
@@ -113,13 +132,17 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       )}
       <img
         ref={imgRef}
-        src={optimizedSrc}
+        src={activeSrc}
         alt={alt}
         loading={loading}
         decoding={decoding}
         referrerPolicy="no-referrer"
         onLoad={() => setLoadingState(false)}
         onError={() => {
+          if (!usedFallbackSrc && optimizedSrc.startsWith('/api/img') && src) {
+            setUsedFallbackSrc(true);
+            return;
+          }
           setError(true);
           setLoadingState(false);
         }}
