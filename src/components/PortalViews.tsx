@@ -1970,7 +1970,7 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
                     </div>
                     <button
                       type="button"
-                      onClick={() => onNavigate('buyers')}
+                      onClick={onOpenRFQ}
                       className="self-start px-5 py-2.5 bg-brandNavy hover:bg-brandNavyDark text-white text-[14px] font-bold rounded-full transition-colors cursor-pointer"
                     >
                       {ctaBuyerBtn}
