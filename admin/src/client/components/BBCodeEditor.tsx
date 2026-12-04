@@ -1,4 +1,22 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
+
+declare global {
+  interface Window {
+    sceditor?: {
+      create: (textarea: HTMLTextAreaElement, options: Record<string, any>) => void;
+      instance: (textarea: HTMLTextAreaElement) => SCEditorInstance | undefined;
+    };
+  }
+}
+
+interface SCEditorInstance {
+  val: (value?: string, filter?: boolean) => string;
+  insert: (text: string, endText?: string) => void;
+  bind: (events: string, fn: () => void) => void;
+  unbind: (events: string, fn: () => void) => void;
+  destroy: () => void;
+  sourceMode: (enable?: boolean) => boolean;
+}
 
 // ─── BBCode → HTML ────────────────────────────────────────────────────────────
 export function bbcodeToHtml(input: string): string {
@@ -46,12 +64,10 @@ export function bbcodeToHtml(input: string): string {
     .replace(/\[quote=([^\]]+)\]([\s\S]*?)\[\/quote\]/gi, '<blockquote style="border-left:4px solid #94a3b8;margin:1em 0;padding:.5em 1em;background:#f8fafc;border-radius:0 4px 4px 0"><strong style="display:block;margin-bottom:.3em">$1:</strong>$2</blockquote>')
     .replace(/\[quote\]([\s\S]*?)\[\/quote\]/gi, '<blockquote style="border-left:4px solid #94a3b8;margin:1em 0;padding:.5em 1em;background:#f8fafc;border-radius:0 4px 4px 0">$1</blockquote>')
     // Code
-    .replace(/\[code\]([\s\S]*?)\[\/code\]/gi, '<pre style="background:#1e293b;color:#e2e8f0;border-radius:6px;padding:1em;overflow-x:auto;font-family:monospace;font-size:.88em;margin:.8em 0"><code>$1</code></pre>')
+    .replace(/\[code\]([\s\S]*?)\[\/code\]/gi, '<pre style="background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;border-radius:6px;padding:1em;overflow-x:auto;font-family:monospace;font-size:.88em;margin:.8em 0"><code>$1</code></pre>')
     // Spoiler
     .replace(/\[spoiler\]([\s\S]*?)\[\/spoiler\]/gi, '<details style="margin:.5em 0;border:1px solid #e2e8f0;border-radius:4px;padding:.4em .8em"><summary style="cursor:pointer;color:#64748b;font-size:.9em">Spoiler</summary><div style="padding:.5em 0">$1</div></details>')
-    // HR
-    .replace(/\[hr\]/gi, '<hr style="border:none;border-top:1px solid #e2e8f0;margin:1em 0">')
-    // Newlines → <br> (but not inside block elements)
+    // Newlines → <br>
     .replace(/\n/g, '<br>');
 
   // Lists (after newline conversion, so handle specially)
@@ -76,61 +92,155 @@ export const BBCodeRenderer: React.FC<{ content: string; className?: string }> =
   />
 );
 
-// ─── Toolbar config ───────────────────────────────────────────────────────────
-interface Btn { label: string; tag: string; icon: string; hasPrompt?: boolean; promptMsg?: string; promptDefault?: string }
-
-const BUTTONS: Btn[] = [
-  { label: 'Kalın',       tag: 'b',     icon: 'B' },
-  { label: 'İtalik',      tag: 'i',     icon: 'I' },
-  { label: 'Altı Çizili', tag: 'u',     icon: 'U' },
-  { label: 'Üstü Çizili', tag: 's',     icon: 'S' },
-  { label: 'Alıntı',      tag: 'quote', icon: '❝' },
-  { label: 'Kod',         tag: 'code',  icon: '</>' },
-  { label: 'URL', tag: 'url', icon: '🔗', hasPrompt: true, promptMsg: 'URL girin:', promptDefault: 'https://' },
-  { label: 'Şəkil Yüklə (Multer)', tag: 'img_upload', icon: '📷 Şəkil Yüklə' },
-  { label: 'Şəkil URL',   tag: 'img',   icon: '🖼' },
-  { label: 'Tablo Əlavə Et', tag: 'table', icon: '⊞ Tablo' },
-  { label: 'İnfoqrafik',  tag: 'infographic', icon: '📊 İnfoqrafik' },
-  { label: 'H1',          tag: 'h1',    icon: 'H1' },
-  { label: 'H2',          tag: 'h2',    icon: 'H2' },
-  { label: 'H3',          tag: 'h3',    icon: 'H3' },
-  { label: 'Yatay Çizgi', tag: 'hr',    icon: '—' },
-];
-
-const SIZES = ['10', '12', '14', '16', '18', '20', '24', '28', '32'];
-const COLORS = ['#000000', '#ffffff', '#ef4444', '#22c55e', '#3b82f6', '#f59e0b', '#a855f7', '#06b6d4', '#f97316', '#64748b', '#374151', '#9ca3af'];
-
-// ─── BBCodeEditor ─────────────────────────────────────────────────────────────
+// ─── BBCodeEditor (Light Theme SCEditor v3 CDN + Fallback) ────────────────────
 interface BBCodeEditorProps {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
   minHeight?: number;
+  rows?: number;
   onUploadImage?: (file: File) => Promise<string | null>;
 }
 
 export const BBCodeEditor: React.FC<BBCodeEditorProps> = ({
-  value, onChange, placeholder = 'BBCode ile içerik yazın...', minHeight = 300, onUploadImage,
+  value,
+  onChange,
+  placeholder = 'BBCode ilə məzmun yazın...',
+  minHeight,
+  rows,
+  onUploadImage,
 }) => {
-  const [preview, setPreview] = useState(false);
-  const [showColor, setShowColor] = useState(false);
-  const [showSize, setShowSize] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const ref = useRef<HTMLTextAreaElement>(null);
+  const resolvedHeight = minHeight ?? (rows ? Math.max(260, rows * 24) : 340);
 
-  const insert = useCallback((open: string, close: string) => {
-    const ta = ref.current;
+  const [preview, setPreview] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [editorReady, setEditorReady] = useState(false);
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const onChangeRef = useRef(onChange);
+  const lastValueRef = useRef<string>(value || '');
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  // Initialize SCEditor v3 (jsDelivr CDN) when available
+  useEffect(() => {
+    const ta = textareaRef.current;
     if (!ta) return;
-    const s = ta.selectionStart, e = ta.selectionEnd;
-    const sel = value.substring(s, e);
-    onChange(value.substring(0, s) + open + sel + close + value.substring(e));
-    setTimeout(() => {
-      ta.focus();
-      const pos = sel ? s + open.length + sel.length + close.length : s + open.length;
-      ta.setSelectionRange(sel ? pos : s + open.length, sel ? pos : s + open.length);
-    }, 0);
-  }, [value, onChange]);
+
+    let cancelled = false;
+    let pollTimer: number | undefined;
+    let instance: SCEditorInstance | undefined;
+    let syncHandler: (() => void) | undefined;
+
+    const initEditor = () => {
+      if (cancelled || !ta || !window.sceditor) return false;
+      try {
+        window.sceditor.create(ta, {
+          format: 'bbcode',
+          style: 'https://cdn.jsdelivr.net/npm/sceditor@3/minified/themes/content/default.min.css',
+          emoticonsEnabled: false,
+          width: '100%',
+          height: resolvedHeight,
+          resizeWidth: false,
+          autoUpdate: true,
+          toolbar:
+            'bold,italic,underline,strike|left,center,right|size,color|bulletlist,orderedlist|quote,code,horizontalrule|link,image|removeformat,source',
+        });
+
+        instance = window.sceditor.instance(ta);
+        if (!instance) return false;
+
+        const initial = lastValueRef.current || '';
+        instance.val(initial, false);
+
+        syncHandler = () => {
+          if (!instance) return;
+          const next = instance.val();
+          if (next !== lastValueRef.current) {
+            lastValueRef.current = next;
+            onChangeRef.current(next);
+          }
+        };
+
+        instance.bind('valuechanged nodechanged keyup blur', syncHandler);
+        setEditorReady(true);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    if (!initEditor()) {
+      let attempts = 0;
+      pollTimer = window.setInterval(() => {
+        attempts += 1;
+        if (initEditor() || attempts >= 30) {
+          if (pollTimer) window.clearInterval(pollTimer);
+        }
+      }, 150);
+    }
+
+    return () => {
+      cancelled = true;
+      if (pollTimer) window.clearInterval(pollTimer);
+      if (instance) {
+        if (syncHandler) {
+          try {
+            instance.unbind('valuechanged nodechanged keyup blur', syncHandler);
+          } catch {
+            // ignore
+          }
+        }
+        try {
+          instance.destroy();
+        } catch {
+          // ignore
+        }
+      }
+      setEditorReady(false);
+    };
+  }, [resolvedHeight]);
+
+  // Sync external prop changes (template switching, placeholder chip insert, reset)
+  useEffect(() => {
+    const nextVal = value || '';
+    if (nextVal === lastValueRef.current) return;
+    lastValueRef.current = nextVal;
+
+    const ta = textareaRef.current;
+    if (editorReady && ta && window.sceditor) {
+      const inst = window.sceditor.instance(ta);
+      if (inst && inst.val() !== nextVal) {
+        inst.val(nextVal, false);
+      }
+    }
+  }, [value, editorReady]);
+
+  const insertSnippet = useCallback((snippet: string) => {
+    const ta = textareaRef.current;
+    if (editorReady && ta && window.sceditor) {
+      const inst = window.sceditor.instance(ta);
+      if (inst) {
+        inst.insert(snippet);
+        const next = inst.val();
+        lastValueRef.current = next;
+        onChangeRef.current(next);
+        return;
+      }
+    }
+    if (!ta) {
+      onChange((value || '') + snippet);
+      return;
+    }
+    const s = ta.selectionStart ?? value.length;
+    const e = ta.selectionEnd ?? value.length;
+    const next = value.substring(0, s) + snippet + value.substring(e);
+    lastValueRef.current = next;
+    onChange(next);
+  }, [editorReady, value, onChange]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -146,7 +256,7 @@ export const BBCodeEditor: React.FC<BBCodeEditorProps> = ({
         const token = localStorage.getItem('octotech_admin_jwt') || '';
         const res = await fetch('/api/azexbuy/upload-image', {
           method: 'POST',
-          headers: { 'Authorization': `Bearer ${token}` },
+          headers: { Authorization: `Bearer ${token}` },
           body: fd,
         });
         if (res.ok) {
@@ -155,7 +265,7 @@ export const BBCodeEditor: React.FC<BBCodeEditorProps> = ({
         }
       }
       if (url) {
-        insert(`\n[center][img]${url}[/img][/center]\n`, '');
+        insertSnippet(`\n[center][img]${url}[/img][/center]\n`);
       } else {
         alert('Şəkil yüklənərkən xəta baş verdi.');
       }
@@ -167,107 +277,85 @@ export const BBCodeEditor: React.FC<BBCodeEditorProps> = ({
     }
   };
 
-  const handleBtn = useCallback((btn: Btn) => {
-    if (btn.tag === 'hr') { insert('[hr]', ''); return; }
-    if (btn.tag === 'table') {
-      insert('[table]\n[tr][th]Parametr[/th][th]Dəyər[/th][th]Qeyd[/th][/tr]\n[tr][td]Məhsul[/td][td]100 Ton[/td][td]Yüksək Keyfiyyət[/td][/tr]\n[/table]\n', '');
-      return;
-    }
-    if (btn.tag === 'infographic') {
-      const val = prompt('İnfoqrafika / Şəkil URL-i daxil edin:', 'https://');
-      if (!val) return;
-      insert(`\n[center][img]${val}[/img]\n[size=12][color=#64748b]İnfoqrafika: İxrac Göstəriciləri[/color][/size][/center]\n`, '');
-      return;
-    }
-    if (btn.tag === 'img_upload') {
-      fileInputRef.current?.click();
-      return;
-    }
-    if (btn.tag === 'list') { insert('[list]\n[*]', '\n[/list]'); return; }
-    if (btn.tag === '*') { insert('[*]', ''); return; }
-    if (btn.hasPrompt) {
-      const val = prompt(btn.promptMsg!, btn.promptDefault!);
-      if (!val) return;
-      insert(`[url=${val}]`, '[/url]');
-      return;
-    }
-    insert(`[${btn.tag}]`, `[/${btn.tag}]`);
-  }, [insert]);
-
-  const btnStyle = {
-    padding: '3px 8px', background: '#374151', color: '#d1d5db',
-    border: '1px solid #4b5563', borderRadius: '3px', cursor: 'pointer',
-    fontSize: '12px', lineHeight: '20px',
-  } as React.CSSProperties;
-
   return (
-    <div style={{ border: '1px solid #374151', borderRadius: '6px', overflow: 'visible', background: '#111827' }}>
-      {/* Toolbar */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px', padding: '6px 8px', background: '#1f2937', borderBottom: '1px solid #374151', alignItems: 'center' }}>
-        {BUTTONS.map(btn => (
-          <button key={btn.tag} type="button" title={btn.label} onClick={() => handleBtn(btn)} style={{
-            ...btnStyle,
-            fontWeight: btn.tag === 'b' ? 'bold' : undefined,
-            fontStyle: btn.tag === 'i' ? 'italic' : undefined,
-            textDecoration: btn.tag === 'u' ? 'underline' : btn.tag === 's' ? 'line-through' : undefined,
-          }}>{btn.icon}</button>
-        ))}
+    <div className="azex-sceditor-wrap bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+      <style>{`
+        .azex-sceditor-wrap .sceditor-container {
+          border: none !important;
+          border-radius: 0 !important;
+          background: #ffffff !important;
+          font-family: inherit !important;
+        }
+        .azex-sceditor-wrap .sceditor-toolbar {
+          background: #f8fafc !important;
+          border-bottom: 1px solid #e2e8f0 !important;
+          padding: 6px 8px !important;
+        }
+        .azex-sceditor-wrap .sceditor-group {
+          background: #ffffff !important;
+          border: 1px solid #e2e8f0 !important;
+          border-radius: 6px !important;
+          margin: 2px 4px 2px 0 !important;
+          padding: 1px 2px !important;
+        }
+        .azex-sceditor-wrap .sceditor-button {
+          border-radius: 4px !important;
+        }
+        .azex-sceditor-wrap .sceditor-button:hover,
+        .azex-sceditor-wrap .sceditor-button.active {
+          background: #e2e8f0 !important;
+        }
+        .azex-sceditor-wrap iframe,
+        .azex-sceditor-wrap .sceditor-container textarea {
+          background: #ffffff !important;
+          color: #0f172a !important;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+        }
+        .azex-sceditor-wrap .sceditor-resize-cover {
+          background: rgba(255,255,255,0.6) !important;
+        }
+        .azex-sceditor-wrap .sceditor-grip {
+          background-color: #f8fafc !important;
+          border-top: 1px solid #e2e8f0 !important;
+        }
+      `}</style>
 
-        <span style={{ width: 1, height: 20, background: '#4b5563', margin: '0 3px' }} />
+      {/* Light Header Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border-b border-slate-200">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-bold text-slate-700 shadow-2xs">
+            <span className={`w-2 h-2 rounded-full ${editorReady ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+            <span>{editorReady ? 'SCEditor · BBCode' : 'BBCode Redaktor'}</span>
+          </span>
+          <span className="text-[11px] text-slate-500 hidden sm:inline">
+            Vizual və ya <code className="px-1 py-0.5 bg-slate-200/70 rounded text-slate-700 font-mono">&lt;&gt;</code> mənbə rejimi
+          </span>
+        </div>
 
-        {/* List */}
-        <button type="button" title="Liste" onClick={() => insert('[list]\n[*]', '\n[/list]')} style={btnStyle}>☰</button>
-        <button type="button" title="Madde" onClick={() => insert('[*]', '')} style={btnStyle}>•</button>
-        <button type="button" title="Numaralı Liste" onClick={() => insert('[list=1]\n[*]', '\n[/list]')} style={btnStyle}>1.</button>
-
-        <span style={{ width: 1, height: 20, background: '#4b5563', margin: '0 3px' }} />
-
-        {/* Align */}
-        {['left', 'center', 'right'].map(a => (
-          <button key={a} type="button" title={a} onClick={() => insert(`[${a}]`, `[/${a}]`)} style={btnStyle}>
-            {a === 'left' ? '⬛◀' : a === 'center' ? '■' : '▶⬛'}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+            className="px-2.5 py-1 text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-md cursor-pointer transition-colors disabled:opacity-50"
+          >
+            {uploading ? '⏳ Yüklənir...' : '📷 Şəkil Yüklə'}
           </button>
-        ))}
-
-        <span style={{ width: 1, height: 20, background: '#4b5563', margin: '0 3px' }} />
-
-        {/* Color */}
-        <div style={{ position: 'relative' }}>
-          <button type="button" onClick={() => { setShowColor(v => !v); setShowSize(false); }} style={btnStyle}>🎨 Renk</button>
-          {showColor && (
-            <div style={{ position: 'absolute', top: 28, left: 0, zIndex: 200, background: '#1f2937', border: '1px solid #4b5563', borderRadius: 6, padding: 8, display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', gap: 4, width: 160 }}>
-              {COLORS.map(c => (
-                <button key={c} type="button" onClick={() => { insert(`[color=${c}]`, '[/color]'); setShowColor(false); }}
-                  style={{ width: 20, height: 20, background: c, border: '1px solid #6b7280', borderRadius: 3, cursor: 'pointer' }} title={c} />
-              ))}
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={() => setPreview(v => !v)}
+            className={`px-2.5 py-1 text-[11px] font-semibold border rounded-md cursor-pointer transition-colors ${
+              preview
+                ? 'bg-[#0f3156] text-white border-[#0f3156]'
+                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
+            }`}
+          >
+            {preview ? '✏️ Redaktora Qayıt' : '👁 Önizlə'}
+          </button>
         </div>
-
-        {/* Size */}
-        <div style={{ position: 'relative' }}>
-          <button type="button" onClick={() => { setShowSize(v => !v); setShowColor(false); }} style={btnStyle}>🔤 Boyut</button>
-          {showSize && (
-            <div style={{ position: 'absolute', top: 28, left: 0, zIndex: 200, background: '#1f2937', border: '1px solid #4b5563', borderRadius: 6, padding: 4, minWidth: 80 }}>
-              {SIZES.map(s => (
-                <button key={s} type="button" onClick={() => { insert(`[size=${s}]`, '[/size]'); setShowSize(false); }}
-                  style={{ display: 'block', width: '100%', padding: '2px 10px', background: 'transparent', color: '#d1d5db', border: 'none', cursor: 'pointer', textAlign: 'left', fontSize: `${Math.min(parseInt(s), 16)}px` }}>
-                  {s}px
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div style={{ flex: 1 }} />
-
-        {/* Preview toggle */}
-        <button type="button" onClick={() => setPreview(v => !v)} style={{ ...btnStyle, background: preview ? '#1d4ed8' : '#374151' }}>
-          {preview ? '✏️ Düzenle' : '👁 Önizle'}
-        </button>
       </div>
 
-      {/* Hidden file input for direct Multer upload */}
+      {/* Hidden Multer upload input */}
       <input
         ref={fileInputRef}
         type="file"
@@ -277,36 +365,52 @@ export const BBCodeEditor: React.FC<BBCodeEditorProps> = ({
       />
 
       {uploading && (
-        <div style={{ padding: '6px 12px', background: '#0f3156', color: '#93c5fd', fontSize: 11, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div className="px-3 py-1.5 bg-sky-50 border-b border-sky-200 text-sky-800 text-[11px] font-medium flex items-center gap-1.5">
           <span>⏳ Şəkil serverə yüklənir və BBCode-a əlavə edilir...</span>
         </div>
       )}
 
-      {/* Editor / Preview */}
-      {preview ? (
-        <div style={{ minHeight, padding: '12px 16px', background: '#111827', color: '#e5e7eb' }}>
+      {/* Live Preview Panel */}
+      {preview && (
+        <div
+          style={{ minHeight: resolvedHeight }}
+          className="p-4 bg-white text-slate-800 overflow-y-auto text-sm"
+        >
           <BBCodeRenderer content={value} />
         </div>
-      ) : (
+      )}
+
+      {/* Keep SCEditor host mounted so state/cursor isn't lost on preview toggle */}
+      <div style={{ display: preview ? 'none' : 'block' }}>
         <textarea
-          ref={ref}
+          ref={textareaRef}
           value={value}
-          onChange={e => onChange(e.target.value)}
+          onChange={e => {
+            const v = e.target.value;
+            lastValueRef.current = v;
+            onChange(v);
+          }}
           placeholder={placeholder}
           style={{
-            width: '100%', minHeight, padding: '10px 12px',
-            background: '#111827', color: '#e5e7eb',
-            border: 'none', outline: 'none',
-            fontFamily: '"Fira Code", "Courier New", monospace',
-            fontSize: 13, lineHeight: 1.6, resize: 'vertical',
+            width: '100%',
+            minHeight: resolvedHeight,
+            padding: '12px 14px',
+            background: '#ffffff',
+            color: '#0f172a',
+            border: 'none',
+            outline: 'none',
+            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+            fontSize: 13,
+            lineHeight: 1.6,
+            resize: 'vertical',
             boxSizing: 'border-box',
           }}
         />
-      )}
+      </div>
 
-      {/* Hint */}
-      <div style={{ padding: '4px 10px', background: '#1f2937', borderTop: '1px solid #374151', fontSize: 10, color: '#6b7280' }}>
-        BBCode: [b]kalın[/b] · [i]italik[/i] · [url=https://...]metin[/url] · [img]url[/img] · [quote]alıntı[/quote] · [code]kod[/code] · [list][*]madde[/list] · [color=red]renkli[/color] · [size=14]boyut[/size]
+      {/* Light Footer Hint */}
+      <div className="px-3 py-1.5 bg-slate-50 border-t border-slate-200 text-[10px] text-slate-500">
+        Open-Source SCEditor · BBCode: [b]qalın[/b] · [i]italik[/i] · [url=https://...]link[/url] · [img]url[/img] · [list][*]maddə[/list]
       </div>
     </div>
   );

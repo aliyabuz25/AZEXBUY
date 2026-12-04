@@ -563,6 +563,7 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
       <div className="bg-white border-b border-slate-200 px-6 flex items-center gap-2 shrink-0">
         <button
           type="button"
+          data-testid="smtp-tab-settings"
           onClick={() => setActiveSubTab('smtp')}
           className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
             activeSubTab === 'smtp'
@@ -575,6 +576,7 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
         </button>
         <button
           type="button"
+          data-testid="smtp-tab-templates"
           onClick={() => setActiveSubTab('templates')}
           className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
             activeSubTab === 'templates'
@@ -600,13 +602,16 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
 
         const insertPlaceholder = (v: string) => {
           const token = `{{${v}}}`;
-          setTemplates(prev => ({
-            ...prev,
-            [activeTemplateKey]: {
-              ...curTpl,
-              body: curTpl.body ? `${curTpl.body}\n${token}` : token,
-            },
-          }));
+          setTemplates(prev => {
+            const existing = prev[activeTemplateKey] || curTpl;
+            return {
+              ...prev,
+              [activeTemplateKey]: {
+                ...existing,
+                body: existing.body ? `${existing.body}\n${token}` : token,
+              },
+            };
+          });
         };
 
         return (
@@ -621,6 +626,7 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
                     <button
                       key={key}
                       type="button"
+                      data-testid={`tpl-tab-${key}`}
                       onClick={() => { setActiveTemplateKey(key); setTemplateMsg(null); }}
                       className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
                         active
@@ -705,7 +711,7 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
                   value={curTpl.body}
                   onChange={val => setTemplates(prev => ({
                     ...prev,
-                    [activeTemplateKey]: { ...curTpl, body: val },
+                    [activeTemplateKey]: { ...(prev[activeTemplateKey] || curTpl), body: val },
                   }))}
                   rows={14}
                 />
