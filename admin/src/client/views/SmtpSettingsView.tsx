@@ -246,6 +246,7 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
   // Per-account customization accordion
   const [expandedAcc, setExpandedAcc] = useState<string | null>(null);
   const [showAccPw, setShowAccPw] = useState<Record<string, boolean>>({});
+  const [showServerConfig, setShowServerConfig] = useState(false);
 
   const getToken = () =>
     (typeof window !== 'undefined'
@@ -527,7 +528,11 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
       const routes = { ...(f.email_routes || {}) };
       const current = routes[key] || {};
       routes[key] = { ...current, [field]: val };
-      return { ...f, email_routes: routes };
+      const next: SmtpForm = { ...f, email_routes: routes };
+      if (field === 'password' && key === (f.user || 'info@azexbuy.com').toLowerCase().trim()) {
+        next.password = String(val || '');
+      }
+      return next;
     });
   };
 
@@ -831,220 +836,98 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
       })() : (
         <>
 
-        {/* Master ON/OFF Switch */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-center justify-between shadow-xs">
-          <div className="space-y-0.5">
-            <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <span>E-poçt Bildirişlərini Göndər</span>
-              <span className={`w-2 h-2 rounded-full ${form.enabled ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`} />
-            </div>
-            <p className="text-xs text-slate-500">
-              Bu seçim aktiv olduqda, müştəri hər hansı formu doldurduqda dərhal müvafiq departamentə və adminə e-poçt çatdırılır.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setForm(f => ({ ...f, enabled: !f.enabled }))}
-            className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer ${
-              form.enabled ? 'bg-emerald-600' : 'bg-slate-300'
-            }`}
-          >
-            <span
-              className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all ${
-                form.enabled ? 'left-6.5' : 'left-0.5'
-              }`}
-            />
-          </button>
-        </div>
-
-        {/* Global SMTP Server Settings */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2">
-              <Server className="w-4 h-4 text-[#0f3156]" />
-              <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
-                Əsas (Qlobal) SMTP Server Parametrləri
-              </h2>
-            </div>
-
-            {/* Provider quick presets */}
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[11px] text-slate-400 font-medium mr-1">Hazır Provayderlər:</span>
-              {PRESETS.map(p => (
-                <button
-                  key={p.label}
-                  type="button"
-                  onClick={() => applyPreset(p)}
-                  className="px-2.5 py-1 text-xs border border-slate-200 hover:border-[#0f3156] hover:bg-slate-50 hover:text-[#0f3156] rounded-md transition-colors text-slate-600 cursor-pointer font-medium"
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Host & Port */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="sm:col-span-2">
-              <F
-                label="SMTP Server (Host)"
-                name="host"
-                placeholder="məs: mail.azexbuy.com və ya smtp.gmail.com"
-                helperText="Poçt xidmətinizin çıxan poçt (SMTP) server ünvanı"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1 font-mono">
-                Port
-              </label>
-              <input
-                type="text"
-                value={form.port}
-                onChange={e => handlePortChange(e.target.value)}
-                placeholder="587 və ya 465"
-                className="w-full h-9 text-xs bg-slate-50 border border-slate-200 px-3 focus:outline-none focus:border-[#0f3156] focus:bg-white rounded-lg text-slate-900 font-medium"
-              />
-              <p className="text-[10px] text-slate-400 mt-1">Standart: 587 (STARTTLS) və ya 465 (SSL)</p>
-            </div>
-          </div>
-
-          {/* Username & Password */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <F
-              label="İstifadəçi Adı (Username / Email)"
-              name="user"
-              placeholder="məs: desk@azexbuy.com və ya info@azexbuy.com"
-            />
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-[11px] font-bold text-slate-600 uppercase font-mono">
-                  Şifrə (Password / App Password)
-                </label>
-                {hasStoredPassword && (
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
-                    <Check className="w-3 h-3" /> Bazada saxlanılıb
-                  </span>
-                )}
+        {/* Master ON/OFF Switch + Compact Server Summary */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-0.5">
+              <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span>E-poçt Bildirişlərini Göndər</span>
+                <span className={`w-2 h-2 rounded-full ${form.enabled ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`} />
               </div>
-              <div className="relative">
-                <input
-                  type={showPw ? 'text' : 'password'}
-                  value={form.password}
-                  onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
-                  placeholder={hasStoredPassword ? '•••••••• (Dəyişmək istəmirsinizsə boş buraxın)' : 'Poçt şifrəsi'}
-                  className="w-full h-9 text-xs bg-slate-50 border border-slate-200 px-3 pr-10 focus:outline-none focus:border-[#0f3156] focus:bg-white rounded-lg text-slate-900 font-medium"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPw(p => !p)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                  title={showPw ? 'Şifrəni gizlə' : 'Şifrəni göstər'}
-                >
-                  {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
+              <p className="text-xs text-slate-500">
+                Server: <span className="font-mono font-semibold text-slate-700">{form.host || 'mail.azexbuy.com'}:{form.port || '465'}</span> ({form.secure ? 'SSL/TLS' : 'STARTTLS'}) · Aktiv olduqda bütün formlar avtomatik e-poçt göndərir.
+              </p>
             </div>
-          </div>
 
-          {/* SSL/TLS checkbox */}
-          <div className="flex items-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => setForm(f => ({ ...f, secure: !f.secure }))}
-              className={`w-9 h-5 rounded-full transition-colors relative shrink-0 cursor-pointer ${
-                form.secure ? 'bg-[#0f3156]' : 'bg-slate-200'
-              }`}
-            >
-              <span
-                className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${
-                  form.secure ? 'left-4.5' : 'left-0.5'
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShowServerConfig(v => !v)}
+                className="h-8 px-3 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <Server className="w-3.5 h-3.5" />
+                <span>Server ayarları</span>
+                {showServerConfig ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setForm(f => ({ ...f, enabled: !f.enabled }))}
+                className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer ${
+                  form.enabled ? 'bg-emerald-600' : 'bg-slate-300'
                 }`}
-              />
-            </button>
-            <label
-              className="text-xs font-medium text-slate-700 cursor-pointer select-none"
-              onClick={() => setForm(f => ({ ...f, secure: !f.secure }))}
-            >
-              SSL / TLS Təhlükəsiz Bağlantı (Port 465 üçün tövsiyə edilir, Port 587 üçün STARTTLS avtomatik tətbiq olunur)
-            </label>
-          </div>
-        </div>
-
-        {/* Sender & Notification Address Config */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4 shadow-xs">
-          <div className="text-xs font-bold text-slate-900 uppercase tracking-wide border-b border-slate-100 pb-2">
-            Göndərən Məlumatları və Admin Bildiriş Ünvanı
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <F
-              label="Göndərən Adı (From Name)"
-              name="from_name"
-              placeholder="AZEXBUY Trade Desk"
-              helperText="E-poçt alan şəxsin 'Göndərən' bölməsində görəcəyi ad"
-            />
-            <F
-              label="Göndərən E-poçt (From Email)"
-              name="from_email"
-              placeholder="noreply@azexbuy.com və ya info@azexbuy.com"
-              helperText="Məktubun göndərildiyi rəsmi email (Boş qalsa istifadəçi adı istifadə olunur)"
-            />
-          </div>
-          <div>
-            <F
-              label="Admin Əsas Bildiriş E-poçtu (Bütün Sorğuların Kopyası)"
-              name="notify_email"
-              placeholder="info@azexbuy.com və ya desk@azexbuy.com"
-              helperText="Sayt üzərindən daxil olan bütün sorğu və bildirişlər bu ünvana göndəriləcək"
-            />
-          </div>
-        </div>
-
-        {/* Live SMTP Connection Test Tool */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4 shadow-xs">
-          <div>
-            <div className="text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-2">
-              <Send className="w-4 h-4 text-emerald-600" />
-              <span>Canlı SMTP Əlaqə &amp; Göndərmə Testi</span>
+              >
+                <span
+                  className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all ${
+                    form.enabled ? 'left-6.5' : 'left-0.5'
+                  }`}
+                />
+              </button>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Yuxarıda daxil edilmiş parametrləri yoxlamaq üçün istənilən e-poçt ünvanına dərhal test məktubu göndərin.
-            </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2.5">
-            <input
-              type="email"
-              value={testTo}
-              onChange={e => setTestTo(e.target.value)}
-              placeholder="test-unvani@azexbuy.com"
-              className="flex-1 h-9 text-xs bg-slate-50 border border-slate-200 px-3 focus:outline-none focus:border-[#0f3156] focus:bg-white rounded-lg text-slate-900 font-medium"
-            />
-            <button
-              type="button"
-              onClick={() => handleTest()}
-              disabled={testing || !form.host || !form.user}
-              className="h-9 px-5 flex items-center justify-center gap-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg disabled:opacity-40 cursor-pointer shadow-2xs transition-colors shrink-0"
-            >
-              {testing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-              <span>{testing ? 'Yoxlanılır & Göndərilir...' : 'Test Məktubu Göndər'}</span>
-            </button>
-          </div>
+          {showServerConfig && (
+            <div className="pt-4 border-t border-slate-100 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="sm:col-span-2">
+                  <F label="SMTP Server (Host)" name="host" placeholder="mail.azexbuy.com" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1 font-mono">
+                    Port
+                  </label>
+                  <input
+                    type="text"
+                    value={form.port}
+                    onChange={e => handlePortChange(e.target.value)}
+                    placeholder="465"
+                    className="w-full h-9 text-xs bg-slate-50 border border-slate-200 px-3 focus:outline-none focus:border-[#0f3156] focus:bg-white rounded-lg text-slate-900 font-medium"
+                  />
+                </div>
+              </div>
 
-          {testMsg && (
-            <div className={`p-3 rounded-lg border text-xs flex items-center gap-2.5 ${
-              testMsg.ok
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-rose-50 border-rose-200 text-rose-800'
-            }`}>
-              {testMsg.ok ? (
-                <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-              ) : (
-                <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
-              )}
-              <span className="font-medium leading-relaxed">{testMsg.msg}</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <F label="Göndərən Adı (From Name)" name="from_name" placeholder="AZEXBUY" />
+                <F label="Admin Bildiriş Kopyası" name="notify_email" placeholder="info@azexbuy.com" />
+              </div>
+
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={form.secure}
+                  onChange={e => setForm(f => ({ ...f, secure: e.target.checked }))}
+                  className="rounded text-[#0f3156]"
+                />
+                <span>SSL / TLS Təhlükəsiz Bağlantı (Port 465)</span>
+              </label>
             </div>
           )}
         </div>
+
+        {testMsg && (
+          <div className={`p-3.5 rounded-xl border text-xs flex items-center gap-2.5 ${
+            testMsg.ok
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}>
+            {testMsg.ok ? (
+              <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+            ) : (
+              <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            )}
+            <span className="font-medium leading-relaxed">{testMsg.msg}</span>
+          </div>
+        )}
 
         {/* Department-specific Routing & Per-Email Passwords */}
         <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4 shadow-xs">
@@ -1284,19 +1167,6 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
               </table>
             </div>
           )}
-        </div>
-
-        {/* Bottom Save Action */}
-        <div className="flex justify-end pb-8">
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="h-10 px-8 flex items-center gap-2 text-xs font-bold bg-[#0f3156] hover:bg-[#1a4a7a] text-white rounded-xl disabled:opacity-50 cursor-pointer shadow-sm transition-colors"
-          >
-            {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            <span>Bütün SMTP Parametrlərini Yadda Saxla</span>
-          </button>
         </div>
 
         </>
