@@ -66,6 +66,33 @@ const ML: Record<string, Record<string, string>> = {
   exportJson: { AZ: 'JSON Yüklə', EN: 'Export JSON', TR: 'JSON İndir', RU: 'Экспорт JSON', AR: 'تصدير JSON', ES: 'Exportar JSON' },
   commodityDesc: { AZ: 'Məhsul Təsviri', EN: 'Commodity Description', TR: 'Ürün Açıklaması', RU: 'Описание товара', AR: 'وصف السلعة', ES: 'Descripción del producto' },
   requestedVolume: { AZ: 'Tələb Olunan Həcm', EN: 'Requested Volume', TR: 'Talep Edilen Miktar', RU: 'Запрашиваемый объем', AR: 'الكمية المطلوبة', ES: 'Volumen solicitado' },
+  // Full 6-language coverage for RFQ, Producer & Dossier labels
+  sec1Commodities: { AZ: '1. Seçilmiş Azərbaycan Məhsulları və HS Kodları', EN: '1. Selected Azerbaijani Commodities & HS Codes', TR: '1. Seçilen Azerbaycan Ürünleri ve HS Kodları', RU: '1. Выбранные азербайджанские товары и коды ТН ВЭД', AR: '1. السلع الأذربيجانية المختارة ورموز النظام المنسق (HS)', ES: '1. Productos azerbaiyanos seleccionados y códigos HS' },
+  catalogBtn: { AZ: 'Kataloq', EN: 'Catalog', TR: 'Katalog', RU: 'Каталог', AR: 'الكتالوج', ES: 'Catálogo' },
+  commodityHsLabel: { AZ: 'Məhsul / HS Kodu *', EN: 'Commodity / HS Code *', TR: 'Ürün / HS Kodu *', RU: 'Товар / Код HS *', AR: 'السلعة / رمز HS *', ES: 'Producto / Código HS *' },
+  selectCommodityOpt: { AZ: 'Azərbaycan Məhsulu / HS Kodu seçin...', EN: 'Select Azerbaijani Commodity / HS Code...', TR: 'Azerbaycan Ürünü / HS Kodu seçin...', RU: 'Выберите азербайджанский товар / код HS...', AR: 'اختر السلعة الأذربيجانية / رمز HS...', ES: 'Seleccione producto azerbaiyano / código HS...' },
+  targetVolume: { AZ: 'Hədəf Həcm *', EN: 'Target Volume *', TR: 'Hedef Miktar *', RU: 'Целевой объем *', AR: 'الكمية المستهدفة *', ES: 'Volumen objetivo *' },
+  unitLabel: { AZ: 'Vahid *', EN: 'Unit *', TR: 'Birim *', RU: 'Единица *', AR: 'الوحدة *', ES: 'Unidad *' },
+  incotermsBasis: { AZ: 'Incoterms® 2020 Əsası', EN: 'Incoterms® 2020 Basis', TR: 'Incoterms® 2020 Teslim Şekli', RU: 'Базис Incoterms® 2020', AR: 'أساس شروط Incoterms® 2020', ES: 'Base Incoterms® 2020' },
+  destPortTerminal: { AZ: 'Təyinat Limanı / Terminal', EN: 'Destination Port / Terminal', TR: 'Varış Limanı / Terminal', RU: 'Порт / терминал назначения', AR: 'ميناء / محطة الوجهة', ES: 'Puerto / Terminal de destino' },
+  sec2Certs: { AZ: '2. Tələb Olunan İxrac və Keyfiyyət Sertifikatları', EN: '2. Required Export & Quality Dossier Certificates', TR: '2. Gerekli İhracat ve Kalite Sertifikaları', RU: '2. Требуемые экспортные и качественные сертификаты', AR: '2. شهادات التصدير والجودة المطلوبة', ES: '2. Certificados de exportación y calidad requeridos' },
+  addBtnShort: { AZ: '+ Əlavə et', EN: '+ Add', TR: '+ Ekle', RU: '+ Добавить', AR: '+ إضافة', ES: '+ Añadir' },
+  sec3Buyer: { AZ: '3. Beynəlxalq Alıcı / Tədarük Məsulunun Məlumatları', EN: '3. International Buyer / Procurement Officer Credentials', TR: '3. Uluslararası Alıcı / Satın Alma Yetkilisi Bilgileri', RU: '3. Данные международного покупателя / закупщика', AR: '3. بيانات المشتري الدولي / مسؤول المشتريات', ES: '3. Datos del comprador internacional / responsable de compras' },
+  buyerCompanyLabel: { AZ: 'Alıcı Şirkət Adı *', EN: 'Buyer Company Name *', TR: 'Alıcı Şirket Adı *', RU: 'Название компании покупателя *', AR: 'اسم الشركة المشترية *', ES: 'Nombre de la empresa compradora *' },
+  destCountryLabel: { AZ: 'Təyinat Ölkəsi *', EN: 'Destination Country *', TR: 'Varış Ülkesi *', RU: 'Страна назначения *', AR: 'بلد الوجهة *', ES: 'País de destino *' },
+  corpEmailLabel: { AZ: 'Korporativ E-poçt *', EN: 'Corporate Email *', TR: 'Kurumsal E-posta *', RU: 'Корпоративный e-mail *', AR: 'البريد الإلكتروني الرسمي *', ES: 'Correo corporativo *' },
+  phoneWhatsappLabel: { AZ: 'Telefon / WhatsApp', EN: 'Phone / WhatsApp', TR: 'Telefon / WhatsApp', RU: 'Телефон / WhatsApp', AR: 'الهاتف / واتساب', ES: 'Teléfono / WhatsApp' },
+  techSpecsLabel: { AZ: 'Texniki Xüsusiyyətlər, Qablaşdırma və Ödəniş Şərtləri (L/C, TT, Escrow)', EN: 'Technical Specifications, Packaging & Payment Terms (L/C, TT, Escrow)', TR: 'Teknik Özellikler, Ambalaj ve Ödeme Koşulları (L/C, TT, Escrow)', RU: 'Технические требования, упаковка и условия оплаты (L/C, TT, Escrow)', AR: 'المواصفات الفنية والتغليف وشروط الدفع (L/C، TT، Escrow)', ES: 'Especificaciones técnicas, embalaje y condiciones de pago (L/C, TT, Escrow)' },
+  // Producer modal labels
+  enterpriseNameLabel: { AZ: 'Azərbaycan Müəssisəsi / Aqro-Klaster Adı *', EN: 'Azerbaijani Enterprise / Agro-Cluster Name *', TR: 'Azerbaycan İşletmesi / Agro-Küme Adı *', RU: 'Азербайджанское предприятие / Агрокластер *', AR: 'اسم المؤسسة الأذربيجانية / المجمع الزراعي *', ES: 'Nombre de empresa / agroclúster azerbaiyano *' },
+  econRegionLabel: { AZ: 'İqtisadi Region (14 Klaster)', EN: 'Economic Region (14 Clusters)', TR: 'Ekonomik Bölge (14 Küme)', RU: 'Экономический регион (14 кластеров)', AR: 'المنطقة الاقتصادية (14 تجمعاً)', ES: 'Región económica (14 clústeres)' },
+  primaryProductLabel: { AZ: 'Əsas İxrac Məhsulu *', EN: 'Primary Export Product *', TR: 'Ana İhracat Ürünü *', RU: 'Основной экспортный продукт *', AR: 'منتج التصدير الرئيسي *', ES: 'Producto principal de exportación *' },
+  monthlyCapLabel: { AZ: 'Aylıq İstehsal Həcmi', EN: 'Monthly Capacity', TR: 'Aylık Kapasite', RU: 'Месячная мощность', AR: 'الطاقة الشهرية', ES: 'Capacidad mensual' },
+  activeCertsLabel: { AZ: 'Mövcud Uyğunluq Sertifikatları', EN: 'Active Compliance Certifications', TR: 'Mevcut Uygunluk Sertifikaları', RU: 'Действующие сертификаты соответствия', AR: 'شهادات المطابقة النشطة', ES: 'Certificaciones de cumplimiento activas' },
+  priorityMarketsLabel: { AZ: 'Prioritet İxrac Bazarları', EN: 'Priority Export Destinations', TR: 'Öncelikli İhracat Pazarları', RU: 'Приоритетные рынки экспорта', AR: 'وجهات التصدير ذات الأولوية', ES: 'Destinos de exportación prioritarios' },
+  exportDirectorLabel: { AZ: 'İxrac Direktoru / Əlaqə Şəxsi', EN: 'Export Director / Contact', TR: 'İhracat Direktörü / İlgili Kişi', RU: 'Директор по экспорту / Контакт', AR: 'مدير التصدير / جهة الاتصال', ES: 'Director de exportación / Contacto' },
+  officialEmailLabel: { AZ: 'Rəsmi E-poçt *', EN: 'Official Email *', TR: 'Resmi E-posta *', RU: 'Официальный e-mail *', AR: 'البريد الإلكتروني الرسمي *', ES: 'Correo oficial *' },
+  printSavePdf: { AZ: 'Çap Et / PDF Saxla', EN: 'Print / Save PDF', TR: 'Yazdır / PDF Kaydet', RU: 'Печать / Сохранить PDF', AR: 'طباعة / حفظ PDF', ES: 'Imprimir / Guardar PDF' },
 };
 
 const ml = (key: string, locale: string): string =>
@@ -393,7 +420,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-medium text-slate-600">
-                1. Selected Azerbaijani Commodities & HS Codes
+                {ml('sec1Commodities', locale)}
               </label>
               <button
                 type="button"
@@ -419,7 +446,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                         type="button"
                         onClick={() => setItemModes(prev => { const n = [...prev]; n[idx] = 'catalog'; return n; })}
                         className={`text-[10px] font-bold px-2.5 py-1 rounded cursor-pointer transition-colors ${mode === 'catalog' ? 'bg-slate-800 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'}`}
-                      >Catalog</button>
+                      >{ml('catalogBtn', locale)}</button>
                       <button
                         type="button"
                         onClick={() => setItemModes(prev => { const n = [...prev]; n[idx] = 'custom'; return n; })}
@@ -440,7 +467,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                       className="w-full h-9 px-2.5 text-xs font-semibold bg-white border border-slate-300 rounded text-slate-900 focus:outline-none focus:border-slate-400"
                     >
                       <option value="" disabled>
-                        Select Azerbaijani Commodity / HS Code...
+                        {ml('selectCommodityOpt', locale)}
                       </option>
                       {allProducts.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -460,7 +487,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                   </div>
                   <div className={items.length > 1 ? "sm:col-span-3" : "sm:col-span-3"}>
                     <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
-                      Target Volume *
+                      {ml('targetVolume', locale)}
                     </label>
                     <input
                       type="text"
@@ -478,7 +505,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                   </div>
                   <div className={items.length > 1 ? "sm:col-span-3" : "sm:col-span-3"}>
                     <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
-                      Unit *
+                      {ml('unitLabel', locale)}
                     </label>
                     <select
                       value={item.unit || ''}
@@ -523,7 +550,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Incoterms® 2020 Basis
+                {ml('incotermsBasis', locale)}
               </label>
               <select
                 value={incoterm}
@@ -542,7 +569,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Destination Port / Terminal
+                {ml('destPortTerminal', locale)}
               </label>
               <input
                 type="text"
@@ -594,7 +621,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
           {/* Required Certifications */}
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-2">
-              2. Required Export & Quality Dossier Certificates
+              {ml('sec2Certs', locale)}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
               {availableCerts.map((cert) => {
@@ -655,12 +682,12 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
           {/* Buyer Organization Details */}
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-2">
-              3. International Buyer / Procurement Officer Credentials
+              {ml('sec3Buyer', locale)}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Buyer Company Name *
+                  {ml('buyerCompanyLabel', locale)}
                 </label>
                 <input
                   type="text"
@@ -673,7 +700,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
               </div>
               <div className="relative z-30">
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Destination Country *
+                  {ml('destCountryLabel', locale)}
                 </label>
                 <CountrySelect
                   value={country}
@@ -698,7 +725,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Corporate Email *
+                    {ml('corpEmailLabel', locale)}
                   </label>
                   <input
                     type="email"
@@ -711,7 +738,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Phone / WhatsApp
+                    {ml('phoneWhatsappLabel', locale)}
                   </label>
                   <input
                     type="tel"
@@ -725,7 +752,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
             </div>
             <div className="mt-3">
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Technical Specifications, Packaging & Payment Terms (L/C, TT, Escrow)
+                {ml('techSpecsLabel', locale)}
               </label>
               <textarea
                 rows={2}
@@ -989,7 +1016,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Azerbaijani Enterprise / Agro-Cluster Name *
+                {ml('enterpriseNameLabel', locale)}
               </label>
               <input
                 type="text"
@@ -1018,7 +1045,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Economic Region (14 Clusters)
+                {ml('econRegionLabel', locale)}
               </label>
               <select
                 value={economicRegion}
@@ -1035,7 +1062,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Primary Export Product *
+                {ml('primaryProductLabel', locale)}
               </label>
               <input
                 type="text"
@@ -1061,7 +1088,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Monthly Capacity
+                  {ml('monthlyCapLabel', locale)}
                 </label>
                 <input
                   type="text"
@@ -1078,7 +1105,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-2">
-                Active Compliance Certifications
+                {ml('activeCertsLabel', locale)}
               </label>
               <div className="grid grid-cols-2 gap-1.5">
                 {certOptions.map((c) => {
@@ -1149,14 +1176,14 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
                   onClick={addCustomCert}
                   className="px-2.5 h-8 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded cursor-pointer"
                 >
-                  + Add
+                  {ml('addBtnShort', locale)}
                 </button>
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-2">
-                Priority Export Destinations
+                {ml('priorityMarketsLabel', locale)}
               </label>
               <div className="grid grid-cols-2 gap-1.5">
                 {marketOptions.map((m) => {
@@ -1227,7 +1254,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
                   onClick={addCustomMarket}
                   className="px-2.5 h-8 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded cursor-pointer"
                 >
-                  + Add
+                  {ml('addBtnShort', locale)}
                 </button>
               </div>
             </div>
@@ -1237,7 +1264,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Export Director / Contact
+                {ml('exportDirectorLabel', locale)}
               </label>
               <input
                 type="text"
@@ -1249,7 +1276,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Official Email *
+                {ml('officialEmailLabel', locale)}
               </label>
               <input
                 type="email"
@@ -1362,7 +1389,7 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
               className="px-3.5 py-1.5 text-xs font-bold text-white bg-brandNavy hover:bg-brandNavyDark rounded cursor-pointer flex items-center gap-1.5"
             >
               <i className="fa-solid fa-print text-[11px]"></i>
-              <span>Print / Save PDF</span>
+              <span>{ml('printSavePdf', locale)}</span>
             </button>
             <button
               type="button"
