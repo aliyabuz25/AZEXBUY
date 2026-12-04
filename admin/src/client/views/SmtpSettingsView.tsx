@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Mail, Save, CheckCircle, XCircle, RefreshCw, Eye, EyeOff,
   Send, Server, Shield, ChevronDown, ChevronUp, AlertCircle, Clock,
-  FileText, Check, HelpCircle, Code2, RotateCcw
+  FileText, Check, HelpCircle, Code2, RotateCcw, Plus, Trash2
 } from 'lucide-react';
 import { UiLanguage } from '../types';
 import { BBCodeEditor, bbcodeToHtml } from '../components/BBCodeEditor';
@@ -243,7 +243,12 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
   const [templateMsg, setTemplateMsg] = useState<{ ok: boolean; msg: string } | null>(null);
   const [testingTemplate, setTestingTemplate] = useState(false);
 
-  // Per-account customization accordion
+  // Per-account customization accordion & dynamic email list
+  const [accounts, setAccounts] = useState<Array<{ key: string; email: string; title: string }>>(() => [...DEPARTMENTS]);
+  const [showAddEmail, setShowAddEmail] = useState(false);
+  const [newAccTitle, setNewAccTitle] = useState('');
+  const [newAccEmail, setNewAccEmail] = useState('');
+  const [newAccPass, setNewAccPass] = useState('');
   const [expandedAcc, setExpandedAcc] = useState<string | null>(null);
   const [showAccPw, setShowAccPw] = useState<Record<string, boolean>>({});
   const [showServerConfig, setShowServerConfig] = useState(false);
@@ -299,6 +304,10 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
           ahmed_email: d.ahmed_email || 'ahmed@azexbuy.com',
           email_routes: d.email_routes || {},
         });
+        const savedList = (d.email_routes as any)?.__accounts?.items;
+        if (Array.isArray(savedList) && savedList.length > 0) {
+          setAccounts(savedList);
+        }
         if (!testTo && d.notify_email) {
           setTestTo(d.notify_email);
         }
@@ -423,15 +432,73 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
     }
   };
 
+  const handleAddAccount = () => {
+    const emailClean = newAccEmail.trim().toLowerCase();
+    if (!emailClean || !emailClean.includes('@')) return;
+    const titleClean = newAccTitle.trim() || emailClean.split('@')[0];
+    const key = `custom_${Date.now()}`;
+    const nextList = [...accounts, { key, email: emailClean, title: titleClean }];
+    setAccounts(nextList);
+    setForm(f => {
+      const routes: Record<string, any> = { ...(f.email_routes || {}) };
+      routes.__accounts = { items: nextList };
+      if (newAccPass.trim()) {
+        routes[emailClean] = { ...(routes[emailClean] || {}), password: newAccPass.trim() };
+      }
+      return { ...f, email_routes: routes };
+    });
+    setNewAccTitle('');
+    setNewAccEmail('');
+    setNewAccPass('');
+    setShowAddEmail(false);
+  };
+
+  const handleRemoveAccount = (accKey: string, accEmail: string) => {
+    const nextList = accounts.filter(a => a.key !== accKey);
+    setAccounts(nextList);
+    setForm(f => {
+      const routes: Record<string, any> = { ...(f.email_routes || {}) };
+      routes.__accounts = { items: nextList };
+      delete routes[accEmail.toLowerCase().trim()];
+      return { ...f, email_routes: routes };
+    });
+    if (expandedAcc === accKey) setExpandedAcc(null);
+  };
+
+  const updateAccountEmail = (accKey: string, oldEmail: string, newEmail: string) => {
+    const nextList = accounts.map(a => (a.key === accKey ? { ...a, email: newEmail } : a));
+    setAccounts(nextList);
+    setForm(f => {
+      const routes: Record<string, any> = { ...(f.email_routes || {}) };
+      routes.__accounts = { items: nextList };
+      const oldK = oldEmail.toLowerCase().trim();
+      const newK = newEmail.toLowerCase().trim();
+      if (oldK && newK && oldK !== newK && routes[oldK]) {
+        routes[newK] = { ...routes[oldK] };
+        delete routes[oldK];
+      }
+      const nextForm: any = { ...f, email_routes: routes };
+      if (accKey in f) nextForm[accKey] = newEmail;
+      return nextForm;
+    });
+  };
+
   const handleSave = async () => {
     setSaving(true);
     setSavedMsg('');
     setErrorMsg('');
     try {
+      const payload = {
+        ...form,
+        email_routes: {
+          ...(form.email_routes || {}),
+          __accounts: { items: accounts },
+        },
+      };
       const res = await fetch('/api/smtp-settings', {
         method: 'POST',
         headers: authH(),
-        body: JSON.stringify(form),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -931,19 +998,82 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
 
         {/* Department-specific Routing & Per-Email Passwords */}
         <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4 shadow-xs">
-          <div>
-            <div className="text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-2">
-              <Shield className="w-4 h-4 text-purple-600" />
-              <span>Hər E-poçt Üçün Ayrı Şifrə &amp; Yönləndirmə</span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-2">
+                <Shield className="w-4 h-4 text-purple-600" />
+                <span>Hər E-poçt Üçün Ayrı Şifrə &amp; Yönləndirmə ({accounts.length})</span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Hər bir e-poçt ünvanı üçün öz şifrəsini birbaşa daxil edin, yeni e-poçt əlavə edin və ya silin.
+              </p>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Hər bir e-poçt ünvanı üçün öz şifrəsini birbaşa daxil edin. Fərdi server seçilmədikdə əsas SMTP Host və Port istifadə olunur.
-            </p>
+
+            <button
+              type="button"
+              onClick={() => setShowAddEmail(v => !v)}
+              className="h-8 px-3 bg-[#0f3156] hover:bg-[#1a4a7a] text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>E-poçt Əlavə Et</span>
+            </button>
           </div>
 
+          {showAddEmail && (
+            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Ad / Bölmə</label>
+                <input
+                  type="text"
+                  value={newAccTitle}
+                  onChange={e => setNewAccTitle(e.target.value)}
+                  placeholder="məs: HR və ya Satış"
+                  className="w-full h-8 text-xs bg-white border border-slate-200 px-2.5 rounded-lg text-slate-900 focus:outline-none focus:border-[#0f3156]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">E-poçt Ünvanı</label>
+                <input
+                  type="email"
+                  value={newAccEmail}
+                  onChange={e => setNewAccEmail(e.target.value)}
+                  placeholder="ad@azexbuy.com"
+                  className="w-full h-8 text-xs bg-white border border-slate-200 px-2.5 rounded-lg text-slate-900 focus:outline-none focus:border-[#0f3156]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Şifrə</label>
+                <input
+                  type="password"
+                  value={newAccPass}
+                  onChange={e => setNewAccPass(e.target.value)}
+                  placeholder="Poçt şifrəsi"
+                  className="w-full h-8 text-xs bg-white border border-slate-200 px-2.5 rounded-lg text-slate-900 focus:outline-none focus:border-[#0f3156]"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleAddAccount}
+                  disabled={!newAccEmail.trim().includes('@')}
+                  className="flex-1 h-8 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-40 transition-colors"
+                >
+                  Əlavə Et
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddEmail(false)}
+                  className="h-8 px-2.5 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs rounded-lg cursor-pointer"
+                >
+                  Ləğv
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="space-y-2.5">
-            {DEPARTMENTS.map((dept) => {
-              const currentEmail = String(form[dept.key as keyof SmtpForm] || dept.email);
+            {accounts.map((dept) => {
+              const currentEmail = String((dept.key in form ? form[dept.key as keyof SmtpForm] : '') || dept.email);
               const customCfg = form.email_routes?.[currentEmail.toLowerCase().trim()] || {};
               const isExpanded = expandedAcc === dept.key;
               const hasPass = Boolean(customCfg.has_password || customCfg.password);
@@ -968,7 +1098,7 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
                       </div>
                     </div>
 
-                    {/* Right: Direct Password Input + Test + Advanced Toggle */}
+                    {/* Right: Direct Password Input + Test + Advanced Toggle + Delete */}
                     <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 flex-1 lg:justify-end">
                       <div className="relative flex-1 sm:max-w-xs min-w-[200px]">
                         <input
@@ -992,7 +1122,7 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
                       <button
                         type="button"
                         onClick={() => handleTest(currentEmail, currentEmail)}
-                        disabled={testing || !hasPass || !(customCfg.host || form.host)}
+                        disabled={testing || !hasPass}
                         className="h-8 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-40 transition-colors shrink-0"
                         title="Bu e-poçtun şifrəsi ilə test məktubu göndər"
                       >
@@ -1008,6 +1138,15 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
                         <span>Ayar</span>
                         {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                       </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveAccount(dept.key, currentEmail)}
+                        className="h-8 w-8 flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 rounded-lg cursor-pointer shrink-0 transition-colors"
+                        title="Bu e-poçtu siyahıdan sil"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
 
@@ -1019,8 +1158,8 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
                         </label>
                         <input
                           type="email"
-                          value={String(form[dept.key as keyof SmtpForm] || '')}
-                          onChange={e => setForm(f => ({ ...f, [dept.key]: e.target.value }))}
+                          value={currentEmail}
+                          onChange={e => updateAccountEmail(dept.key, currentEmail, e.target.value)}
                           className="w-full h-8 text-xs bg-white border border-slate-200 px-3 rounded-lg text-slate-900 focus:outline-none focus:border-[#0f3156]"
                         />
                       </div>
