@@ -410,24 +410,8 @@ export const ExportCorridorAnimation: React.FC<ExportCorridorAnimationProps> = (
     tCtx.save();
     tCtx.scale(2, 2);
 
-    // Subtle crisp lat/lon grid
-    tCtx.strokeStyle = 'rgba(226, 232, 240, 0.6)';
-    tCtx.lineWidth = 0.65;
-    for (let gx = 120; gx < MAP_WIDTH; gx += 120) {
-      tCtx.beginPath();
-      tCtx.moveTo(gx, 0);
-      tCtx.lineTo(gx, MAP_HEIGHT);
-      tCtx.stroke();
-    }
-    for (let gy = 100; gy < MAP_HEIGHT; gy += 100) {
-      tCtx.beginPath();
-      tCtx.moveTo(0, gy);
-      tCtx.lineTo(MAP_WIDTH, gy);
-      tCtx.stroke();
-    }
-
-    // Real Continents & Country Borders (crisp 2D cartographic clarity)
-    tCtx.fillStyle = '#eaf1f7';
+    // Real Continents & Country Borders (crisp 2D cartographic clarity on pure #ffffff sea)
+    tCtx.fillStyle = '#edf3f8';
     tCtx.strokeStyle = '#cbd5e1';
     tCtx.lineWidth = 1.05;
     EURASIA_COUNTRY_PATHS.forEach((d) => {
@@ -443,14 +427,20 @@ export const ExportCorridorAnimation: React.FC<ExportCorridorAnimationProps> = (
 
     const mapGeo = new THREE.PlaneGeometry(MAP_WIDTH * WORLD_SCALE, MAP_HEIGHT * WORLD_SCALE);
     mapGeo.rotateX(-Math.PI / 2);
-    const mapMat = new THREE.MeshStandardMaterial({
+    // Unlit MeshBasicMaterial guarantees sea stays exact #ffffff pure white matching page bg
+    const mapMat = new THREE.MeshBasicMaterial({
       map: mapTex,
-      roughness: 0.92,
-      metalness: 0.0,
+      toneMapped: false,
     });
     const mapPlane = new THREE.Mesh(mapGeo, mapMat);
-    mapPlane.receiveShadow = true;
     scene.add(mapPlane);
+
+    // Transparent shadow-catcher plane keeps crisp 3D shadows on pure white sea
+    const shadowMat = new THREE.ShadowMaterial({ opacity: 0.16 });
+    const shadowPlane = new THREE.Mesh(mapGeo, shadowMat);
+    shadowPlane.position.y = 0.005;
+    shadowPlane.receiveShadow = true;
+    scene.add(shadowPlane);
 
     // ── 3D Extruded Azerbaijan Relief (pronounced 2.5D sculptural pop) ──
     const azShapes = parseSvgToShapes(AZERBAIJAN_PATH);
@@ -740,6 +730,7 @@ export const ExportCorridorAnimation: React.FC<ExportCorridorAnimationProps> = (
       mapTex.dispose();
       mapGeo.dispose();
       mapMat.dispose();
+      shadowMat.dispose();
       azGeo.dispose();
       azMat.dispose();
       renderer.dispose();
