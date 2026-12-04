@@ -3361,19 +3361,26 @@ function getAccountSmtpConfig(targetEmail?: string) {
   }
 
   const custom = routes[targetEmail.toLowerCase().trim()];
-  // Only use custom account SMTP route if explicitly enabled and has required parameters
-  if (custom && custom.enabled && custom.host && custom.user && custom.password) {
-    const port = parseInt(String(custom.port)) || 587;
-    return {
-      host: String(custom.host).trim(),
-      port,
-      secure: custom.secure !== undefined ? Boolean(custom.secure) : port === 465,
-      user: String(custom.user).trim(),
-      password: custom.password,
-      from_name: custom.from_name || globalSmtp?.from_name || 'AZEXBUY',
-      from_email: custom.from_email || custom.user,
-      enabled: true,
-    };
+  // Use per-email password/config whenever a password or custom server is configured for this email
+  if (custom && (custom.password || (custom.enabled && custom.host && custom.user))) {
+    const host = String(custom.host || globalSmtp?.host || '').trim();
+    const port = parseInt(String(custom.port || globalSmtp?.port || 587)) || 587;
+    const secure = port === 465 ? true : port === 587 ? false : Boolean(custom.secure !== undefined ? custom.secure : globalSmtp?.secure);
+    const user = String(custom.user || targetEmail).trim();
+    const password = String(custom.password || globalSmtp?.password || '').trim();
+
+    if (host && user && password) {
+      return {
+        host,
+        port,
+        secure,
+        user,
+        password,
+        from_name: custom.from_name || globalSmtp?.from_name || 'AZEXBUY',
+        from_email: custom.from_email || user,
+        enabled: true,
+      };
+    }
   }
 
   return globalSmtp;

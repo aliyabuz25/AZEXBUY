@@ -457,20 +457,35 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
     setTesting(true);
     setTestMsg(null);
     try {
+      const deptKey = departmentEmail ? departmentEmail.toLowerCase().trim() : '';
+      const accCfg = deptKey ? (form.email_routes?.[deptKey] || {}) : {};
+      const payload = departmentEmail
+        ? {
+            host: accCfg.host || form.host,
+            port: accCfg.port || form.port,
+            secure: accCfg.port ? Boolean(accCfg.secure) : form.secure,
+            user: accCfg.user || departmentEmail,
+            password: accCfg.password || '',
+            from_name: accCfg.from_name || form.from_name,
+            from_email: accCfg.from_email || accCfg.user || departmentEmail,
+            to: destination,
+            departmentEmail,
+          }
+        : {
+            host: form.host,
+            port: form.port,
+            secure: form.secure,
+            user: form.user,
+            password: form.password,
+            from_name: form.from_name,
+            from_email: form.from_email || form.user,
+            to: destination,
+          };
+
       const res = await fetch('/api/smtp-test', {
         method: 'POST',
         headers: authH(),
-        body: JSON.stringify({
-          host: form.host,
-          port: form.port,
-          secure: form.secure,
-          user: form.user,
-          password: form.password,
-          from_name: form.from_name,
-          from_email: form.from_email || form.user,
-          to: destination,
-          departmentEmail,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
@@ -1031,53 +1046,90 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
           )}
         </div>
 
-        {/* Department-specific Routing & Custom SMTP */}
+        {/* Department-specific Routing & Per-Email Passwords */}
         <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4 shadow-xs">
           <div>
             <div className="text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-2">
               <Shield className="w-4 h-4 text-purple-600" />
-              <span>Departamentlər üzrə E-poçt Yönləndirməsi &amp; Fərdi Serverlər</span>
+              <span>Hər E-poçt Üçün Ayrı Şifrə &amp; Yönləndirmə</span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Hər bir fəaliyyət növü üçün alıcı e-poçtunu təyin edə və istəsəniz həmin departament üçün fərdi SMTP server parametrləri qura bilərsiniz.
+              Hər bir e-poçt ünvanı üçün öz şifrəsini birbaşa daxil edin. Fərdi server seçilmədikdə əsas SMTP Host və Port istifadə olunur.
             </p>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {DEPARTMENTS.map((dept) => {
               const currentEmail = String(form[dept.key as keyof SmtpForm] || dept.email);
               const customCfg = form.email_routes?.[currentEmail.toLowerCase().trim()] || {};
               const isExpanded = expandedAcc === dept.key;
-              const hasCustom = Boolean(customCfg.host && customCfg.user);
+              const hasPass = Boolean(customCfg.has_password || customCfg.password);
+              const hasCustomServer = Boolean(customCfg.enabled && customCfg.host);
 
               return (
                 <div key={dept.key} className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
-                  <div
-                    onClick={() => setExpandedAcc(isExpanded ? null : dept.key)}
-                    className="p-3.5 flex items-center justify-between cursor-pointer hover:bg-slate-50 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`w-2.5 h-2.5 rounded-full ${hasCustom ? 'bg-purple-600' : 'bg-slate-300'}`} />
-                      <div>
-                        <span className="text-xs font-bold text-slate-900 block">{dept.title}</span>
-                        <span className="text-[11px] font-mono text-slate-500">{currentEmail}</span>
+                  <div className="p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    {/* Left: Status dot + Title + Email */}
+                    <div className="flex items-center gap-3 min-w-0 lg:w-64 shrink-0">
+                      <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${hasPass ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-bold text-slate-900 truncate">{dept.title}</span>
+                          {hasCustomServer && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 shrink-0">
+                              Fərdi Server
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[11px] font-mono text-slate-500 block truncate">{currentEmail}</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2.5">
-                      {hasCustom && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">
-                          Xüsusi SMTP Aktivdir
-                        </span>
-                      )}
-                      <button type="button" className="text-slate-400 p-1">
-                        {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+
+                    {/* Right: Direct Password Input + Test + Advanced Toggle */}
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 flex-1 lg:justify-end">
+                      <div className="relative flex-1 sm:max-w-xs min-w-[200px]">
+                        <input
+                          type={showAccPw[dept.key] ? 'text' : 'password'}
+                          data-testid={`dept-pass-${dept.key}`}
+                          value={customCfg.password || ''}
+                          onChange={(e) => updateAccountRoute(currentEmail, 'password', e.target.value)}
+                          placeholder={hasPass ? '•••••••• (Şifrə saxlanılıb)' : `${currentEmail} şifrəsi`}
+                          className="w-full h-8 text-xs bg-slate-50 border border-slate-200 px-2.5 pr-8 rounded-lg text-slate-900 focus:outline-none focus:border-[#0f3156] focus:bg-white transition-colors"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowAccPw(p => ({ ...p, [dept.key]: !p[dept.key] }))}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                          title={showAccPw[dept.key] ? 'Gizlə' : 'Göstər'}
+                        >
+                          {showAccPw[dept.key] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleTest(currentEmail, currentEmail)}
+                        disabled={testing || !hasPass || !(customCfg.host || form.host)}
+                        className="h-8 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-40 transition-colors shrink-0"
+                        title="Bu e-poçtun şifrəsi ilə test məktubu göndər"
+                      >
+                        Test
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setExpandedAcc(isExpanded ? null : dept.key)}
+                        className="h-8 px-2.5 text-[11px] font-medium text-slate-500 hover:text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
+                        title="E-poçt ünvanını və ya fərdi serveri dəyiş"
+                      >
+                        <span>Ayar</span>
+                        {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                       </button>
                     </div>
                   </div>
 
                   {isExpanded && (
-                    <div className="p-4 border-t border-slate-100 bg-slate-50/60 space-y-4">
-                      {/* Department Email field */}
+                    <div className="p-4 border-t border-slate-100 bg-slate-50/70 space-y-3.5">
                       <div>
                         <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1 font-mono">
                           Departament E-poçt Ünvanı
@@ -1091,28 +1143,28 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
                       </div>
 
                       <div className="pt-2 border-t border-slate-200/80">
-                        <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-purple-900 mb-3">
+                        <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 mb-3">
                           <input
                             type="checkbox"
                             checked={Boolean(customCfg.enabled)}
                             onChange={(e) => updateAccountRoute(currentEmail, 'enabled', e.target.checked)}
-                            className="rounded text-purple-600"
+                            className="rounded text-[#0f3156]"
                           />
-                          <span>Bu departament üçün fərdi SMTP server istifadə et</span>
+                          <span>Fərdi SMTP server (Host / Port) təyin et</span>
                         </label>
 
                         {customCfg.enabled && (
-                          <div className="space-y-3 bg-white p-3.5 rounded-lg border border-purple-100">
+                          <div className="space-y-3 bg-white p-3.5 rounded-lg border border-slate-200">
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                               <div className="sm:col-span-2">
                                 <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 font-mono">
-                                  Xüsusi Server (Host)
+                                  Server (Host)
                                 </label>
                                 <input
                                   type="text"
                                   value={customCfg.host || ''}
                                   onChange={(e) => updateAccountRoute(currentEmail, 'host', e.target.value)}
-                                  placeholder="mail.azexbuy.com və ya smtp.office365.com"
+                                  placeholder={form.host || 'mail.azexbuy.com'}
                                   className="w-full h-8 text-xs bg-slate-50 border border-slate-200 px-2.5 rounded text-slate-900 focus:outline-none focus:border-[#0f3156]"
                                 />
                               </div>
@@ -1122,7 +1174,7 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
                                 </label>
                                 <input
                                   type="text"
-                                  value={customCfg.port || '587'}
+                                  value={customCfg.port || form.port || '587'}
                                   onChange={(e) => updateAccountRoute(currentEmail, 'port', e.target.value)}
                                   placeholder="587 və ya 465"
                                   className="w-full h-8 text-xs bg-slate-50 border border-slate-200 px-2.5 rounded text-slate-900 focus:outline-none focus:border-[#0f3156]"
@@ -1130,10 +1182,10 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
                               </div>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
                               <div>
                                 <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 font-mono">
-                                  İstifadəçi adı
+                                  İstifadəçi adı (Boş qalsa e-poçt istifadə olunur)
                                 </label>
                                 <input
                                   type="text"
@@ -1143,31 +1195,7 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
                                   className="w-full h-8 text-xs bg-slate-50 border border-slate-200 px-2.5 rounded text-slate-900 focus:outline-none focus:border-[#0f3156]"
                                 />
                               </div>
-                              <div>
-                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1 font-mono">
-                                  Şifrə
-                                </label>
-                                <div className="relative">
-                                  <input
-                                    type={showAccPw[dept.key] ? 'text' : 'password'}
-                                    value={customCfg.password || ''}
-                                    onChange={(e) => updateAccountRoute(currentEmail, 'password', e.target.value)}
-                                    placeholder="Fərdi şifrə"
-                                    className="w-full h-8 text-xs bg-slate-50 border border-slate-200 px-2.5 pr-8 rounded text-slate-900 focus:outline-none focus:border-[#0f3156]"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() => setShowAccPw(p => ({ ...p, [dept.key]: !p[dept.key] }))}
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                                  >
-                                    {showAccPw[dept.key] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center justify-between pt-1">
-                              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700">
+                              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 pt-4">
                                 <input
                                   type="checkbox"
                                   checked={Boolean(customCfg.secure)}
@@ -1176,15 +1204,6 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
                                 />
                                 <span>SSL/TLS (Port 465)</span>
                               </label>
-
-                              <button
-                                type="button"
-                                onClick={() => handleTest(currentEmail, currentEmail)}
-                                disabled={testing || !customCfg.host || !customCfg.user}
-                                className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded cursor-pointer disabled:opacity-40 transition-colors"
-                              >
-                                Bu Şöbədən Test Göndər
-                              </button>
                             </div>
                           </div>
                         )}
