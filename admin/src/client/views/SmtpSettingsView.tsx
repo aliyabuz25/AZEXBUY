@@ -230,6 +230,7 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
   const [testing, setTesting] = useState(false);
   const [testMsg, setTestMsg] = useState<{ ok: boolean; msg: string } | null>(null);
   const [testTo, setTestTo] = useState('');
+  const [testFrom, setTestFrom] = useState('info@azexbuy.com');
 
   const [loading, setLoading] = useState(true);
   const [logs, setLogs] = useState<EmailLog[]>([]);
@@ -981,20 +982,72 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
           )}
         </div>
 
-        {testMsg && (
-          <div className={`p-3.5 rounded-xl border text-xs flex items-center gap-2.5 ${
-            testMsg.ok
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-rose-50 border-rose-200 text-rose-800'
-          }`}>
-            {testMsg.ok ? (
-              <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            )}
-            <span className="font-medium leading-relaxed">{testMsg.msg}</span>
+        {/* Compact Test Email Bar (Choose Sender Account + Recipient) */}
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs space-y-3">
+          <div className="text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-2">
+            <Send className="w-4 h-4 text-emerald-600" />
+            <span>Test E-poçtu Göndər</span>
           </div>
-        )}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <div className="sm:col-span-5">
+              <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                Hansı mail ilə göndərilsin
+              </label>
+              <select
+                value={testFrom}
+                onChange={e => setTestFrom(e.target.value)}
+                className="w-full h-9 text-xs bg-slate-50 border border-slate-200 px-3 rounded-lg text-slate-900 font-medium focus:outline-none focus:border-[#0f3156] focus:bg-white"
+              >
+                {accounts.map(acc => {
+                  const em = String((acc.key in form ? form[acc.key as keyof SmtpForm] : '') || acc.email);
+                  return (
+                    <option key={acc.key} value={em}>
+                      {em} ({acc.title})
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+            <div className="sm:col-span-5">
+              <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                Haraya göndərilsin (Alıcı e-poçt)
+              </label>
+              <input
+                type="email"
+                value={testTo}
+                onChange={e => setTestTo(e.target.value)}
+                placeholder="alici@gmail.com və ya info@azexbuy.com"
+                className="w-full h-9 text-xs bg-slate-50 border border-slate-200 px-3 rounded-lg text-slate-900 font-medium focus:outline-none focus:border-[#0f3156] focus:bg-white"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <button
+                type="button"
+                onClick={() => handleTest(testTo || testFrom, testFrom)}
+                disabled={testing || !(testTo.trim() || testFrom)}
+                className="w-full h-9 px-3 flex items-center justify-center gap-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg disabled:opacity-40 cursor-pointer transition-colors"
+              >
+                {testing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                <span>{testing ? 'Göndərilir...' : 'Göndər'}</span>
+              </button>
+            </div>
+          </div>
+
+          {testMsg && (
+            <div className={`p-3 rounded-lg border text-xs flex items-center gap-2.5 ${
+              testMsg.ok
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-rose-50 border-rose-200 text-rose-800'
+            }`}>
+              {testMsg.ok ? (
+                <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              )}
+              <span className="font-medium leading-relaxed">{testMsg.msg}</span>
+            </div>
+          )}
+        </div>
 
         {/* Department-specific Routing & Per-Email Passwords */}
         <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4 shadow-xs">
@@ -1121,7 +1174,7 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
 
                       <button
                         type="button"
-                        onClick={() => handleTest(currentEmail, currentEmail)}
+                        onClick={() => handleTest(testTo || currentEmail, currentEmail)}
                         disabled={testing || !hasPass}
                         className="h-8 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-40 transition-colors shrink-0"
                         title="Bu e-poçtun şifrəsi ilə test məktubu göndər"
