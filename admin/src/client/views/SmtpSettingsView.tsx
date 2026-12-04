@@ -107,11 +107,26 @@ const DEPARTMENTS = [
   { key: 'ahmed_email', email: 'ahmed@azexbuy.com', title: 'Ahmed (Əməliyyatlar)' },
 ];
 
-const TEMPLATE_META: Record<string, { title: string; routeField: keyof SmtpForm; vars: string[]; sample: Record<string, string> }> = {
+interface TemplateVarDef {
+  key: string;
+  label: string;
+}
+
+const TEMPLATE_META: Record<string, { title: string; routeField: keyof SmtpForm; vars: TemplateVarDef[]; sample: Record<string, string> }> = {
   rfq: {
     title: 'Alıcı RFQ',
     routeField: 'rfq_email',
-    vars: ['id', 'buyerCompany', 'country', 'contactName', 'email', 'incoterm', 'destinationPort', 'items', 'notes'],
+    vars: [
+      { key: 'id', label: 'Sifariş ID' },
+      { key: 'buyerCompany', label: 'Şirkət' },
+      { key: 'country', label: 'Ölkə' },
+      { key: 'contactName', label: 'Əlaqə Şəxsi' },
+      { key: 'email', label: 'E-poçt' },
+      { key: 'incoterm', label: 'İnkoterm' },
+      { key: 'destinationPort', label: 'Liman' },
+      { key: 'items', label: 'Məhsullar' },
+      { key: 'notes', label: 'Qeydlər' },
+    ],
     sample: {
       id: 'RFQ-2026-1042',
       buyerCompany: 'Nordic Trade GmbH',
@@ -127,7 +142,19 @@ const TEMPLATE_META: Record<string, { title: string; routeField: keyof SmtpForm;
   producer: {
     title: 'İstehsalçı Qeydiyyatı',
     routeField: 'producer_email',
-    vars: ['id', 'companyName', 'voenTin', 'contactPerson', 'email', 'productName', 'hsCode', 'monthlyCapacity', 'certs', 'markets', 'outsourcedDesk'],
+    vars: [
+      { key: 'id', label: 'Qeydiyyat ID' },
+      { key: 'companyName', label: 'Şirkət' },
+      { key: 'voenTin', label: 'VÖEN' },
+      { key: 'contactPerson', label: 'Əlaqə Şəxsi' },
+      { key: 'email', label: 'E-poçt' },
+      { key: 'productName', label: 'Məhsul' },
+      { key: 'hsCode', label: 'HS Kod' },
+      { key: 'monthlyCapacity', label: 'Aylıq Həcm' },
+      { key: 'certs', label: 'Sertifikatlar' },
+      { key: 'markets', label: 'Bazarlar' },
+      { key: 'outsourcedDesk', label: 'İxrac Masası' },
+    ],
     sample: {
       id: 'PRD-2026-0815',
       companyName: 'Ganja Agro Export MMC',
@@ -145,7 +172,16 @@ const TEMPLATE_META: Record<string, { title: string; routeField: keyof SmtpForm;
   service: {
     title: 'Xidmət Müraciəti',
     routeField: 'export_email',
-    vars: ['id', 'fullName', 'company', 'country', 'email', 'phone', 'services', 'details'],
+    vars: [
+      { key: 'id', label: 'Müraciət ID' },
+      { key: 'fullName', label: 'Ad Soyad' },
+      { key: 'company', label: 'Şirkət' },
+      { key: 'country', label: 'Ölkə' },
+      { key: 'email', label: 'E-poçt' },
+      { key: 'phone', label: 'Telefon' },
+      { key: 'services', label: 'Xidmətlər' },
+      { key: 'details', label: 'Əlavə Məlumat' },
+    ],
     sample: {
       id: 'SVC-2026-0309',
       fullName: 'Leyla Həsənova',
@@ -160,7 +196,15 @@ const TEMPLATE_META: Record<string, { title: string; routeField: keyof SmtpForm;
   contact: {
     title: 'Əlaqə Formu',
     routeField: 'contact_email',
-    vars: ['id', 'fullName', 'organization', 'email', 'inquiryType', 'targetRecipient', 'message'],
+    vars: [
+      { key: 'id', label: 'Mesaj ID' },
+      { key: 'fullName', label: 'Ad Soyad' },
+      { key: 'organization', label: 'Şirkət' },
+      { key: 'email', label: 'E-poçt' },
+      { key: 'inquiryType', label: 'Mövzu' },
+      { key: 'targetRecipient', label: 'Qəbul Edən' },
+      { key: 'message', label: 'Mesaj' },
+    ],
     sample: {
       id: 'CNT-2026-0512',
       fullName: 'David Miller',
@@ -549,12 +593,19 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
           )}
           <button
             type="button"
-            onClick={handleSave}
-            disabled={saving}
+            data-testid="smtp-primary-save"
+            onClick={activeSubTab === 'templates' ? handleSaveTemplates : handleSave}
+            disabled={activeSubTab === 'templates' ? savingTemplates : saving}
             className="h-9 px-4 flex items-center gap-1.5 text-xs font-bold bg-[#0f3156] hover:bg-[#1a4a7a] text-white rounded-lg transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
           >
-            {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-            <span>{saving ? 'Saxlanılır...' : 'Ayarları Saxla'}</span>
+            {(activeSubTab === 'templates' ? savingTemplates : saving)
+              ? <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              : <Save className="w-3.5 h-3.5" />}
+            <span>
+              {activeSubTab === 'templates'
+                ? (savingTemplates ? 'Saxlanılır...' : 'Şablonları Saxla')
+                : (saving ? 'Saxlanılır...' : 'Ayarları Saxla')}
+            </span>
           </button>
         </div>
       </div>
@@ -615,10 +666,10 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
         };
 
         return (
-          <div className="space-y-5">
-            {/* Template Selector Pills */}
-            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
+          <div className="space-y-4">
+            {/* Compact Form Selector Bar */}
+            <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {(['rfq', 'producer', 'service', 'contact'] as const).map(key => {
                   const m = TEMPLATE_META[key];
                   const active = activeTemplateKey === key;
@@ -628,10 +679,10 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
                       type="button"
                       data-testid={`tpl-tab-${key}`}
                       onClick={() => { setActiveTemplateKey(key); setTemplateMsg(null); }}
-                      className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
                         active
-                          ? 'bg-[#0f3156] text-white border-[#0f3156] shadow-xs'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                          ? 'bg-[#0f3156] text-white border-[#0f3156] shadow-2xs'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
                       }`}
                     >
                       {m.title}
@@ -640,10 +691,9 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
                 })}
               </div>
 
-              <div className="text-[11px] text-slate-500 flex items-center gap-1.5 font-mono bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg">
-                <span>Göndəriləcək Ünvan:</span>
-                <strong className="text-[#0f3156]">{routeEmail}</strong>
-              </div>
+              <span className="text-xs font-medium text-slate-500">
+                → <span className="text-slate-800 font-semibold">{routeEmail}</span>
+              </span>
             </div>
 
             {templateMsg && (
@@ -657,77 +707,97 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
               </div>
             )}
 
-            {/* Subject + Placeholder Chips */}
-            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1 font-mono">
-                  E-poçt Mövzusu (Subject)
-                </label>
-                <input
-                  type="text"
-                  value={curTpl.subject}
-                  onChange={e => setTemplates(prev => ({
-                    ...prev,
-                    [activeTemplateKey]: { ...curTpl, subject: e.target.value },
-                  }))}
-                  className="w-full h-9 text-xs bg-slate-50 border border-slate-200 px-3 rounded-lg text-slate-900 font-medium focus:outline-none focus:border-[#0f3156] focus:bg-white"
-                />
-              </div>
+            {/* Clean 2-Column Workspace: Editor Left | Live Preview Right */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+              {/* Left Card: Subject + Friendly Chips + Light SCEditor */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Mövzu
+                  </label>
+                  <input
+                    type="text"
+                    data-testid="tpl-subject-input"
+                    value={curTpl.subject}
+                    onChange={e => setTemplates(prev => ({
+                      ...prev,
+                      [activeTemplateKey]: { ...(prev[activeTemplateKey] || curTpl), subject: e.target.value },
+                    }))}
+                    className="w-full h-9 text-xs bg-slate-50 border border-slate-200 px-3 rounded-lg text-slate-900 font-medium focus:outline-none focus:border-[#0f3156] focus:bg-white transition-colors"
+                  />
+                </div>
 
-              <div>
-                <div className="text-[11px] font-bold text-slate-500 uppercase mb-1.5 font-mono">
-                  Dinamik Dəyişənlər (Əlavə etmək üçün klikləyin)
+                <div>
+                  <div className="text-[11px] font-medium text-slate-500 mb-1.5">
+                    Mətnə əlavə et:
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {meta.vars.map(v => (
+                      <button
+                        key={v.key}
+                        type="button"
+                        data-testid={`tpl-var-${v.key}`}
+                        title={`{{${v.key}}}`}
+                        onClick={() => insertPlaceholder(v.key)}
+                        className="px-2.5 py-1 text-[11px] font-medium bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 hover:border-emerald-200 rounded-md cursor-pointer transition-colors"
+                      >
+                        + {v.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {meta.vars.map(v => (
-                    <button
-                      key={v}
-                      type="button"
-                      onClick={() => insertPlaceholder(v)}
-                      className="px-2.5 py-1 text-[11px] font-mono font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-md cursor-pointer transition-colors"
-                    >
-                      {`+ {{${v}}}`}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
 
-            {/* Editor + Live Preview Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              {/* BBCode Editor */}
-              <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800">BBCode Şablon Redaktoru</span>
-                  <button
-                    type="button"
-                    onClick={handleResetTemplate}
-                    className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1 cursor-pointer"
-                  >
-                    <RotateCcw className="w-3 h-3" /> Standarta Sıfırla
-                  </button>
-                </div>
                 <BBCodeEditor
+                  simple
                   value={curTpl.body}
                   onChange={val => setTemplates(prev => ({
                     ...prev,
                     [activeTemplateKey]: { ...(prev[activeTemplateKey] || curTpl), body: val },
                   }))}
-                  rows={14}
+                  minHeight={300}
                 />
+
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    data-testid="tpl-reset-btn"
+                    onClick={handleResetTemplate}
+                    className="text-xs font-medium text-slate-500 hover:text-slate-800 flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" /> Standarta qaytar
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="tpl-test-btn"
+                    onClick={handleTestTemplate}
+                    disabled={testingTemplate}
+                    className="h-8 px-3.5 flex items-center gap-1.5 text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg disabled:opacity-50 cursor-pointer transition-colors"
+                  >
+                    {testingTemplate ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                    <span>Test E-poçtu Göndər</span>
+                  </button>
+                </div>
               </div>
 
-              {/* Live Minimal Email Preview */}
-              <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-2.5 flex flex-col">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800">Canlı E-poçt Önizləməsi</span>
-                  <span className="text-[10px] font-mono text-slate-400">Nümunə məlumatlarla</span>
+              {/* Right Card: Clean Email Preview */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs space-y-3">
+                <div className="text-xs font-semibold text-slate-700">
+                  Canlı Önizləmə
                 </div>
-                <div className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700">
-                  <span className="font-bold text-slate-500">Mövzu: </span>
-                  <span className="font-semibold text-slate-900">{renderPreviewText(curTpl.subject)}</span>
+
+                <div className="bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 text-xs space-y-1">
+                  <div className="flex items-center gap-2 text-slate-500">
+                    <span className="w-12 shrink-0">Kimə:</span>
+                    <span className="font-medium text-slate-800">{routeEmail}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-slate-500">
+                    <span className="w-12 shrink-0">Mövzu:</span>
+                    <span className="font-semibold text-slate-900">{renderPreviewText(curTpl.subject)}</span>
+                  </div>
                 </div>
-                <div className="flex-1 bg-slate-100/80 border border-slate-200 rounded-lg p-4 overflow-y-auto max-h-[420px]">
+
+                <div className="bg-slate-100/70 border border-slate-200 rounded-lg p-4 overflow-y-auto max-h-[470px]">
                   <div className="bg-white border border-slate-200 rounded-lg p-5 max-w-lg mx-auto text-sm text-slate-800 shadow-2xs">
                     <div className="text-[10px] font-bold tracking-widest text-emerald-600 uppercase mb-2.5">AZEXBUY</div>
                     <div
@@ -740,29 +810,6 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
                   </div>
                 </div>
               </div>
-            </div>
-
-            {/* Action Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-8">
-              <button
-                type="button"
-                onClick={handleTestTemplate}
-                disabled={testingTemplate}
-                className="h-10 px-5 flex items-center gap-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl disabled:opacity-50 cursor-pointer shadow-xs transition-colors"
-              >
-                {testingTemplate ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                <span>Bu Şablonla Test E-poçtu Göndər</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleSaveTemplates}
-                disabled={savingTemplates}
-                className="h-10 px-7 flex items-center gap-2 text-xs font-bold bg-[#0f3156] hover:bg-[#1a4a7a] text-white rounded-xl disabled:opacity-50 cursor-pointer shadow-sm transition-colors"
-              >
-                {savingTemplates ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                <span>Mail Şablonlarını Yadda Saxla</span>
-              </button>
             </div>
           </div>
         );

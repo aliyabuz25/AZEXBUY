@@ -10,7 +10,7 @@ declare global {
 }
 
 interface SCEditorInstance {
-  val: (value?: string, filter?: boolean) => string;
+  val: (value?: string) => string;
   insert: (text: string, endText?: string) => void;
   bind: (events: string, fn: () => void) => void;
   unbind: (events: string, fn: () => void) => void;
@@ -99,6 +99,7 @@ interface BBCodeEditorProps {
   placeholder?: string;
   minHeight?: number;
   rows?: number;
+  simple?: boolean;
   onUploadImage?: (file: File) => Promise<string | null>;
 }
 
@@ -108,9 +109,10 @@ export const BBCodeEditor: React.FC<BBCodeEditorProps> = ({
   placeholder = 'BBCode ilə məzmun yazın...',
   minHeight,
   rows,
+  simple = false,
   onUploadImage,
 }) => {
-  const resolvedHeight = minHeight ?? (rows ? Math.max(260, rows * 24) : 340);
+  const resolvedHeight = minHeight ?? (rows ? Math.max(260, rows * 22) : 320);
 
   const [preview, setPreview] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -135,6 +137,10 @@ export const BBCodeEditor: React.FC<BBCodeEditorProps> = ({
     let instance: SCEditorInstance | undefined;
     let syncHandler: (() => void) | undefined;
 
+    const toolbar = simple
+      ? 'bold,italic,underline|color|bulletlist,orderedlist|horizontalrule,link|removeformat,source'
+      : 'bold,italic,underline,strike|left,center,right|size,color|bulletlist,orderedlist|quote,code,horizontalrule|link,image|removeformat,source';
+
     const initEditor = () => {
       if (cancelled || !ta || !window.sceditor) return false;
       try {
@@ -146,15 +152,14 @@ export const BBCodeEditor: React.FC<BBCodeEditorProps> = ({
           height: resolvedHeight,
           resizeWidth: false,
           autoUpdate: true,
-          toolbar:
-            'bold,italic,underline,strike|left,center,right|size,color|bulletlist,orderedlist|quote,code,horizontalrule|link,image|removeformat,source',
+          toolbar,
         });
 
         instance = window.sceditor.instance(ta);
         if (!instance) return false;
 
         const initial = lastValueRef.current || '';
-        instance.val(initial, false);
+        instance.val(initial);
 
         syncHandler = () => {
           if (!instance) return;
@@ -202,7 +207,7 @@ export const BBCodeEditor: React.FC<BBCodeEditorProps> = ({
       }
       setEditorReady(false);
     };
-  }, [resolvedHeight]);
+  }, [resolvedHeight, simple]);
 
   // Sync external prop changes (template switching, placeholder chip insert, reset)
   useEffect(() => {
@@ -214,7 +219,7 @@ export const BBCodeEditor: React.FC<BBCodeEditorProps> = ({
     if (editorReady && ta && window.sceditor) {
       const inst = window.sceditor.instance(ta);
       if (inst && inst.val() !== nextVal) {
-        inst.val(nextVal, false);
+        inst.val(nextVal);
       }
     }
   }, [value, editorReady]);
@@ -320,40 +325,42 @@ export const BBCodeEditor: React.FC<BBCodeEditorProps> = ({
         }
       `}</style>
 
-      {/* Light Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border-b border-slate-200">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-bold text-slate-700 shadow-2xs">
-            <span className={`w-2 h-2 rounded-full ${editorReady ? 'bg-emerald-500' : 'bg-amber-400'}`} />
-            <span>{editorReady ? 'SCEditor · BBCode' : 'BBCode Redaktor'}</span>
-          </span>
-          <span className="text-[11px] text-slate-500 hidden sm:inline">
-            Vizual və ya <code className="px-1 py-0.5 bg-slate-200/70 rounded text-slate-700 font-mono">&lt;&gt;</code> mənbə rejimi
-          </span>
-        </div>
+      {/* Header Bar (hidden in simple mode) */}
+      {!simple && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border-b border-slate-200">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-bold text-slate-700 shadow-2xs">
+              <span className={`w-2 h-2 rounded-full ${editorReady ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+              <span>{editorReady ? 'SCEditor · BBCode' : 'BBCode Redaktor'}</span>
+            </span>
+            <span className="text-[11px] text-slate-500 hidden sm:inline">
+              Vizual və ya <code className="px-1 py-0.5 bg-slate-200/70 rounded text-slate-700 font-mono">&lt;&gt;</code> mənbə rejimi
+            </span>
+          </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploading}
-            className="px-2.5 py-1 text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-md cursor-pointer transition-colors disabled:opacity-50"
-          >
-            {uploading ? '⏳ Yüklənir...' : '📷 Şəkil Yüklə'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setPreview(v => !v)}
-            className={`px-2.5 py-1 text-[11px] font-semibold border rounded-md cursor-pointer transition-colors ${
-              preview
-                ? 'bg-[#0f3156] text-white border-[#0f3156]'
-                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
-            }`}
-          >
-            {preview ? '✏️ Redaktora Qayıt' : '👁 Önizlə'}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="px-2.5 py-1 text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-md cursor-pointer transition-colors disabled:opacity-50"
+            >
+              {uploading ? '⏳ Yüklənir...' : '📷 Şəkil Yüklə'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreview(v => !v)}
+              className={`px-2.5 py-1 text-[11px] font-semibold border rounded-md cursor-pointer transition-colors ${
+                preview
+                  ? 'bg-[#0f3156] text-white border-[#0f3156]'
+                  : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
+              }`}
+            >
+              {preview ? '✏️ Redaktora Qayıt' : '👁 Önizlə'}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Hidden Multer upload input */}
       <input
@@ -371,7 +378,7 @@ export const BBCodeEditor: React.FC<BBCodeEditorProps> = ({
       )}
 
       {/* Live Preview Panel */}
-      {preview && (
+      {!simple && preview && (
         <div
           style={{ minHeight: resolvedHeight }}
           className="p-4 bg-white text-slate-800 overflow-y-auto text-sm"
@@ -381,9 +388,10 @@ export const BBCodeEditor: React.FC<BBCodeEditorProps> = ({
       )}
 
       {/* Keep SCEditor host mounted so state/cursor isn't lost on preview toggle */}
-      <div style={{ display: preview ? 'none' : 'block' }}>
+      <div style={{ display: !simple && preview ? 'none' : 'block' }}>
         <textarea
           ref={textareaRef}
+          data-sceditor-host="true"
           value={value}
           onChange={e => {
             const v = e.target.value;
@@ -408,10 +416,12 @@ export const BBCodeEditor: React.FC<BBCodeEditorProps> = ({
         />
       </div>
 
-      {/* Light Footer Hint */}
-      <div className="px-3 py-1.5 bg-slate-50 border-t border-slate-200 text-[10px] text-slate-500">
-        Open-Source SCEditor · BBCode: [b]qalın[/b] · [i]italik[/i] · [url=https://...]link[/url] · [img]url[/img] · [list][*]maddə[/list]
-      </div>
+      {/* Light Footer Hint (hidden in simple mode) */}
+      {!simple && (
+        <div className="px-3 py-1.5 bg-slate-50 border-t border-slate-200 text-[10px] text-slate-500">
+          Open-Source SCEditor · BBCode: [b]qalın[/b] · [i]italik[/i] · [url=https://...]link[/url] · [img]url[/img] · [list][*]maddə[/list]
+        </div>
+      )}
     </div>
   );
 };
