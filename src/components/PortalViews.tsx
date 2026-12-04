@@ -479,16 +479,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         </td>
                         <td className="py-2.5 px-4">
                           <div
-                            onClick={() => onInspectProduct(product)}
+                            onClick={() => onRequestProduct(product)}
                             className="font-bold text-slate-900 group-hover:text-[#00243E] cursor-pointer transition-colors"
                           >
                             {getLocalizedText(product.name, locale)}
                           </div>
-                          {product.shortDesc && (
-                            <div className="text-[11px] text-slate-500 line-clamp-1 mt-0.5 font-normal">
-                              {getLocalizedText(product.shortDesc, locale)}
-                            </div>
-                          )}
                         </td>
                         <td className="py-2.5 px-3 hidden md:table-cell text-[11px] text-slate-600">
                           <span className="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[10px]">
@@ -503,14 +498,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         </td>
                         <td className="py-2.5 px-3 text-right">
                           <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => onInspectProduct(product)}
-                              className="px-2 py-1 text-[11px] font-bold text-slate-600 hover:text-[#00243E] hover:bg-slate-100 rounded transition-colors cursor-pointer"
-                              title="Spesifikasiyalara Bax"
-                            >
-                              Detallar
-                            </button>
                             <button
                               type="button"
                               onClick={() => onRequestProduct(product)}
@@ -537,14 +524,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 return (
                   <div
                     key={product.id}
-                    className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden flex flex-col justify-between hover:shadow-lg hover:border-slate-300 hover:-translate-y-0.5 transition-all duration-200 group"
+                    onClick={() => onRequestProduct(product)}
+                    className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden flex flex-col justify-between hover:shadow-lg hover:border-slate-300 hover:-translate-y-0.5 transition-all duration-200 group cursor-pointer"
                   >
                     <div>
                       {/* Product Image Container */}
-                      <div
-                        onClick={() => onInspectProduct(product)}
-                        className="h-48 sm:h-52 overflow-hidden bg-slate-50 relative cursor-pointer"
-                      >
+                      <div className="h-48 sm:h-52 overflow-hidden bg-slate-50 relative">
                         <SafeImage
                           src={product.image}
                           alt={getLocalizedText(product.name, locale)}
@@ -570,20 +555,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
                         {/* Product Title */}
                         <h3
-                          onClick={() => onInspectProduct(product)}
-                          className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-brandNavy transition-colors line-clamp-1 mb-1 tracking-tight cursor-pointer"
+                          className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-brandNavy transition-colors line-clamp-2 mb-1 tracking-tight"
                           title={getLocalizedText(product.name, locale)}
                         >
                           {getLocalizedText(product.name, locale)}
                         </h3>
-
-                        {/* Description */}
-                        <p
-                          className="text-xs text-slate-500 leading-relaxed mb-3 line-clamp-2 font-normal"
-                          title={getLocalizedText(product.shortDesc, locale)}
-                        >
-                          {getLocalizedText(product.shortDesc, locale)}
-                        </p>
                       </div>
                     </div>
 
@@ -591,7 +567,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     <div className="p-4 pt-2 flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => onRequestProduct(product)}
+                        onClick={(e) => { e.stopPropagation(); onRequestProduct(product); }}
                         className="flex-1 h-9 px-4 bg-brandNavy hover:bg-brandNavyDark text-white text-xs font-semibold rounded-xl transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs hover:shadow-xs"
                       >
                         <span>{strings[locale]?.featuredProducts?.requestProduct || strings.AZ?.featuredProducts?.requestProduct || (locale === 'TR' ? 'Başvur' : locale === 'AZ' ? 'Müraciət Et' : 'Request RFQ')}</span>
