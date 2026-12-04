@@ -1498,6 +1498,7 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
     productsHeroImage,
     howItWorksHeroImage,
     contact,
+    exportCorridors,
     buyersPage,
     producersPage,
     howItWorksPage,
@@ -2830,25 +2831,52 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div>
                 <span className="text-[11px] font-bold text-brandGreen uppercase tracking-wider block mb-1">
-                  {locale === 'AZ' ? 'Qlobal Tranzit & İxrac Şəbəkəsi' : locale === 'TR' ? 'Küresel Transit ve İhracat Çıkışları' : locale === 'RU' ? 'Глобальная сеть транзита и экспорта' : 'Strategic Export Corridors'}
+                  {exportCorridors?.badge?.[locale] ||
+                    (locale === 'AZ'
+                      ? 'Qlobal Tranzit & İxrac Şəbəkəsi'
+                      : locale === 'TR'
+                      ? 'Küresel Transit ve İhracat Çıkışları'
+                      : locale === 'RU'
+                      ? 'Глобальная сеть транзита и экспорта'
+                      : locale === 'AR'
+                      ? 'ممرات التصدير الاستراتيجية'
+                      : locale === 'ES'
+                      ? 'Corredores Estratégicos de Exportación'
+                      : 'Strategic Export Corridors')}
                 </span>
                 <h2 className="text-xl sm:text-2xl font-extrabold text-brandNavy">
-                  {locale === 'AZ' ? 'Azərbaycanın Beynəlxalq İxrac və Çıxış Dəhlizləri Xəritəsi' : locale === 'TR' ? 'Azerbaycan Uluslararası İhracat ve Çıkış Koridorları Haritası' : locale === 'RU' ? 'Карта международных экспортных коридоров Азербайджана' : 'Azerbaijan Strategic Export Corridors & Global Gateway Map'}
+                  {exportCorridors?.title?.[locale] ||
+                    (locale === 'AZ'
+                      ? 'Azərbaycanın Beynəlxalq İxrac və Çıxış Dəhlizləri Xəritəsi'
+                      : locale === 'TR'
+                      ? 'Azerbaycan Uluslararası İhracat ve Çıkış Koridorları Haritası'
+                      : locale === 'RU'
+                      ? 'Карта международных экспортных коридоров Азербайджана'
+                      : locale === 'AR'
+                      ? 'خريطة ممرات التصدير الاستراتيجية والبوابة العالمية لأذربيجان'
+                      : locale === 'ES'
+                      ? 'Mapa de Corredores Estratégicos de Exportación de Azerbaiyán'
+                      : 'Azerbaijan Strategic Export Corridors & Global Gateway Map')}
                 </h2>
                 <p className="text-xs text-slate-500 mt-1 max-w-3xl leading-relaxed">
-                  {locale === 'AZ'
-                    ? 'Bakı Beynəlxalq Dəniz Ticarət Limanı (Ələt), Bakı-Tbilisi-Qars (BTQ) dəmir yolu, Şimal-Cənub və Şərq-Qərb Orta Dəhlizi vasitəsilə Avropa, Asiya və Körfəz bazarlarına ən sürətli çıxış marşrutları.'
-                    : locale === 'TR'
-                    ? "Bakü Uluslararası Deniz Ticaret Limanı (Alat), Bakü-Tiflis-Kars (BTK) demiryolu ve multimodal lojistik hatları üzerinden Avrupa, Asya ve Körfez pazarlarına en hızlı çıkış rotaları."
-                    : locale === 'RU'
-                    ? 'Быстрые экспортные маршруты в Европу, Азию и страны Залива через Бакинский международный порт (Алят), ж/д БТК и транспортные коридоры Север-Юг и Восток-Запад.'
-                    : 'Direct strategic transit exit routes connecting Azerbaijani industrial and agro clusters to European, Mediterranean, Central Asian, and Gulf markets.'}
+                  {exportCorridors?.subtitle?.[locale] ||
+                    (locale === 'AZ'
+                      ? 'Bakı Beynəlxalq Dəniz Ticarət Limanı (Ələt), Bakı-Tbilisi-Qars (BTQ) dəmir yolu, Şimal-Cənub və Şərq-Qərb Orta Dəhlizi vasitəsilə Avropa, Asiya və Körfəz bazarlarına ən sürətli çıxış marşrutları.'
+                      : locale === 'TR'
+                      ? 'Bakü Uluslararası Deniz Ticaret Limanı (Alat), Bakü-Tiflis-Kars (BTK) demiryolu ve multimodal lojistik hatları üzerinden Avrupa, Asya ve Körfez pazarlarına en hızlı çıkış rotaları.'
+                      : locale === 'RU'
+                      ? 'Быстрые экспортные маршруты в Европу, Азию и страны Залива через Бакинский международный порт (Алят), ж/д БТК и транспортные коридоры Север-Юг и Восток-Запад.'
+                      : locale === 'AR'
+                      ? 'مسارات عبور استراتيجية مباشرة تربط المجمعات الصناعية والزراعية الأذربيجانية بأسواق أوروبا والمتوسط وآسيا الوسطى والخليج.'
+                      : locale === 'ES'
+                      ? 'Rutas estratégicas directas de tránsito que conectan los clústeres industriales y agrícolas de Azerbaiyán con los mercados de Europa, el Mediterráneo, Asia Central y el Golfo.'
+                      : 'Direct strategic transit exit routes connecting Azerbaijani industrial and agro clusters to European, Mediterranean, Central Asian, and Gulf markets.')}
                 </p>
               </div>
             </div>
 
-            {/* Pure White AAA Animated Export Corridors Showcase */}
-            <ExportCorridorAnimation locale={locale} />
+            {/* Straight 2.5D/3D Animated Export Corridors Showcase */}
+            <ExportCorridorAnimation locale={locale} customCities={exportCorridors?.cities} />
           </div>
         </div>
       ) : (

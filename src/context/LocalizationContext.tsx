@@ -150,6 +150,12 @@ type LocalizationContextType = {
   whyAzexbuyCustom?: any;
   whyAzerbaijanCustom?: any;
   footerLinksCustom?: Array<{ label: Record<string, string> | string; target: string }> | null;
+  exportCorridors?: {
+    badge?: Record<string, string>;
+    title?: Record<string, string>;
+    subtitle?: Record<string, string>;
+    cities?: Record<string, Record<string, string>>;
+  } | null;
   cmsServices: CmsService[];
   about: AboutPageContent;
   buyersPage: PortalPageContent;
@@ -559,6 +565,7 @@ function applyContentOverrides(content: any) {
     whyAzexbuyCustom: content?.whyAzexbuy || null,
     whyAzerbaijanCustom: content?.whyAzerbaijan || null,
     footerLinksCustom: Array.isArray(content?.footerLinks) && content.footerLinks.length > 0 ? content.footerLinks : null,
+    exportCorridors: content?.exportCorridors || null,
     about,
     buyersPage,
     producersPage,

@@ -3855,6 +3855,153 @@ export const AzexbuyCMSView: React.FC<AzexbuyCMSViewProps> = () => {
                 <MultiLocF label='"Tənzimləmə və Uyğunluq" Başlığı' strKey="footer.complianceTitle" locData={locData} onChange={handleMultiLocChange} />
               </div>
 
+              {/* Section 3: Strateji İxrac Dəhlizləri & Xəritə Bölməsi (6 Dildə Tam Redaktə) */}
+              <div className="bg-white border border-slate-200/90 rounded-lg p-4 space-y-4 shadow-2xs">
+                <div className="border-b border-slate-100 pb-2 flex items-center gap-2">
+                  <Globe className="w-4 h-4 text-[#00B58D]" />
+                  <div>
+                    <h3 className="text-xs font-bold text-slate-800 uppercase font-mono">
+                      3. Strateji İxrac Dəhlizləri &amp; Xəritə Bölməsi (6 Dildə Tam Redaktə)
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      "Strategic Export Corridors" üst etiketi, əsas başlığı, açıqlama mətni və xəritədəki 9 şəhər etiketini 6 dildə tam redaktə edin.
+                    </p>
+                  </div>
+                </div>
+
+                {(() => {
+                  const ec = content.exportCorridors || {};
+                  const DEF_EC = {
+                    badge: {
+                      AZ: 'Qlobal Tranzit & İxrac Şəbəkəsi',
+                      EN: 'Strategic Export Corridors',
+                      TR: 'Küresel Transit ve İhracat Çıkışları',
+                      RU: 'Глобальная сеть транзита и экспорта',
+                      AR: 'ممرات التصدير الاستراتيجية',
+                      ES: 'Corredores Estratégicos de Exportación',
+                    },
+                    title: {
+                      AZ: 'Azərbaycanın Beynəlxalq İxrac və Çıxış Dəhlizləri Xəritəsi',
+                      EN: 'Azerbaijan Strategic Export Corridors & Global Gateway Map',
+                      TR: 'Azerbaycan Uluslararası İhracat ve Çıkış Koridorları Haritası',
+                      RU: 'Карта международных экспортных коридоров Азербайджана',
+                      AR: 'خريطة ممرات التصدير الاستراتيجية والبوابة العالمية لأذربيجان',
+                      ES: 'Mapa de Corredores Estratégicos de Exportación de Azerbaiyán',
+                    },
+                    subtitle: {
+                      AZ: 'Bakı Beynəlxalq Dəniz Ticarət Limanı (Ələt), Bakı-Tbilisi-Qars (BTQ) dəmir yolu, Şimal-Cənub və Şərq-Qərb Orta Dəhlizi vasitəsilə Avropa, Asiya və Körfəz bazarlarına ən sürətli çıxış marşrutları.',
+                      EN: 'Direct strategic transit exit routes connecting Azerbaijani industrial and agro clusters to European, Mediterranean, Central Asian, and Gulf markets.',
+                      TR: 'Bakü Uluslararası Deniz Ticaret Limanı (Alat), Bakü-Tiflis-Kars (BTK) demiryolu ve multimodal lojistik hatları üzerinden Avrupa, Asya ve Körfez pazarlarına en hızlı çıkış rotaları.',
+                      RU: 'Быстрые экспортные маршруты в Европу, Азию и страны Залива через Бакинский международный порт (Алят), ж/д БТК и транспортные коридоры Север-Юг и Восток-Запад.',
+                      AR: 'مسارات عبور استراتيجية مباشرة تربط المجمعات الصناعية والزراعية الأذربيجانية بأسواق أوروبا والمتوسط وآسيا الوسطى والخليج.',
+                      ES: 'Rutas estratégicas directas de tránsito que conectan los clústeres industriales y agrícolas de Azerbaiyán con los mercados de Europa, el Mediterráneo, Asia Central y el Golfo.',
+                    },
+                  };
+                  const DEF_CITIES: Array<{ id: string; name: string; defaults: Record<string, string> }> = [
+                    { id: 'baku',      name: 'Bakı (Mərkəz)', defaults: { AZ: 'BAKI · AZƏRBAYCAN', EN: 'BAKU · AZERBAIJAN', TR: 'BAKÜ · AZERBAYCAN', RU: 'БАКУ · АЗЕРБАЙДЖАН', AR: 'باكو · أذربيجان', ES: 'BAKÚ · AZERBAIYÁN' } },
+                    { id: 'london',    name: 'London',        defaults: { AZ: 'London · Böyük Britaniya', EN: 'London · UK', TR: 'Londra · Birleşik Krallık', RU: 'Лондон', AR: 'لندن · المملكة المتحدة', ES: 'Londres · Reino Unido' } },
+                    { id: 'frankfurt', name: 'Frankfurt',     defaults: { AZ: 'Frankfurt · Aİ', EN: 'Frankfurt · EU', TR: 'Frankfurt · AB', RU: 'Франкфурт · ЕС', AR: 'فرانكفورت · الاتحاد الأوروبي', ES: 'Fráncfort · UE' } },
+                    { id: 'mersin',    name: 'Mersin',        defaults: { AZ: 'Mersin · Türkiyə', EN: 'Mersin · TR', TR: 'Mersin · Türkiye', RU: 'Мерсин · Турция', AR: 'مرسين · تركيا', ES: 'Mersin · Turquía' } },
+                    { id: 'dubai',     name: 'Dubay',         defaults: { AZ: 'Dubay · Körfəz', EN: 'Dubai · UAE', TR: 'Dubai · Körfez', RU: 'Дубай · ОАЭ', AR: 'دبي · الإمارات', ES: 'Dubái · EAU' } },
+                    { id: 'almaty',    name: 'Almatı',        defaults: { AZ: 'Almatı', EN: 'Almaty', TR: 'Almatı', RU: 'Алматы', AR: 'ألماتي', ES: 'Almaty' } },
+                    { id: 'shanghai',  name: 'Şanxay',        defaults: { AZ: 'Şanxay · Çin', EN: 'Shanghai · CN', TR: 'Şanghay · Çin', RU: 'Шанхай · Китай', AR: 'شنغهاي · الصين', ES: 'Shanghái · China' } },
+                    { id: 'moscow',    name: 'Moskva',        defaults: { AZ: 'Moskva', EN: 'Moscow', TR: 'Moskova', RU: 'Москва', AR: 'موسكو', ES: 'Moscú' } },
+                    { id: 'mumbai',    name: 'Mumbay',        defaults: { AZ: 'Mumbay', EN: 'Mumbai', TR: 'Mumbai', RU: 'Мумбаи', AR: 'مومباي', ES: 'Bombay' } },
+                  ];
+
+                  const updateEcField = (field: 'badge' | 'title' | 'subtitle', lang: string, val: string) => {
+                    setContent((p: any) => ({
+                      ...p,
+                      exportCorridors: {
+                        ...(p.exportCorridors || {}),
+                        [field]: {
+                          ...DEF_EC[field],
+                          ...(p.exportCorridors?.[field] || {}),
+                          [lang]: val,
+                        },
+                      },
+                    }));
+                  };
+
+                  const updateEcCity = (cityId: string, cityDefs: Record<string, string>, lang: string, val: string) => {
+                    setContent((p: any) => ({
+                      ...p,
+                      exportCorridors: {
+                        ...(p.exportCorridors || {}),
+                        cities: {
+                          ...(p.exportCorridors?.cities || {}),
+                          [cityId]: {
+                            ...cityDefs,
+                            ...(p.exportCorridors?.cities?.[cityId] || {}),
+                            [lang]: val,
+                          },
+                        },
+                      },
+                    }));
+                  };
+
+                  return (
+                    <div className="space-y-5">
+                      {([
+                        { field: 'badge' as const, label: 'Üst Etiket (Strategic Export Corridors)', multi: false },
+                        { field: 'title' as const, label: 'Əsas Başlıq (Global Gateway Map)', multi: false },
+                        { field: 'subtitle' as const, label: 'Açıqlama Mətni', multi: true },
+                      ]).map(({ field, label, multi }) => (
+                        <div key={field} className="space-y-2 border border-slate-100 rounded-md p-3 bg-slate-50/40">
+                          <div className="text-[11px] font-bold text-slate-700">{label}</div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                            {(['AZ', 'EN', 'TR', 'RU', 'AR', 'ES'] as const).map(lang => (
+                              <div key={lang}>
+                                <label className="block text-[10px] font-bold text-slate-500 uppercase mb-0.5 font-mono">{lang}</label>
+                                {multi ? (
+                                  <textarea
+                                    rows={2}
+                                    value={ec[field]?.[lang] ?? DEF_EC[field][lang]}
+                                    onChange={e => updateEcField(field, lang, e.target.value)}
+                                    className="w-full text-xs bg-white border border-slate-200 px-2.5 py-1.5 rounded-sm focus:outline-none focus:border-[#0f3156]"
+                                  />
+                                ) : (
+                                  <input
+                                    type="text"
+                                    value={ec[field]?.[lang] ?? DEF_EC[field][lang]}
+                                    onChange={e => updateEcField(field, lang, e.target.value)}
+                                    className="w-full h-8 text-xs bg-white border border-slate-200 px-2.5 rounded-sm focus:outline-none focus:border-[#0f3156]"
+                                  />
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+
+                      <div className="space-y-2 border border-slate-100 rounded-md p-3 bg-slate-50/40">
+                        <div className="text-[11px] font-bold text-slate-700">Xəritə Şəhər Etiketləri (6 Dildə)</div>
+                        <div className="space-y-3">
+                          {DEF_CITIES.map(city => (
+                            <div key={city.id} className="bg-white border border-slate-200/80 rounded p-2.5 space-y-1.5">
+                              <div className="text-[10px] font-bold text-[#0f3156] uppercase font-mono">{city.name}</div>
+                              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
+                                {(['AZ', 'EN', 'TR', 'RU', 'AR', 'ES'] as const).map(lang => (
+                                  <div key={lang}>
+                                    <label className="block text-[9px] font-bold text-slate-400 font-mono">{lang}</label>
+                                    <input
+                                      type="text"
+                                      value={ec.cities?.[city.id]?.[lang] ?? city.defaults[lang]}
+                                      onChange={e => updateEcCity(city.id, city.defaults, lang, e.target.value)}
+                                      className="w-full h-7 text-[11px] bg-slate-50 border border-slate-200 px-2 rounded-sm focus:outline-none focus:border-[#0f3156] focus:bg-white"
+                                    />
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+
               <SaveBar
                 onSave={async () => {
                   await saveStrings(locData);

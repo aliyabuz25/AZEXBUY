@@ -11,6 +11,7 @@ import {
 
 interface ExportCorridorAnimationProps {
   locale: Locale;
+  customCities?: Record<string, Record<string, string>>;
 }
 
 const WORLD_SCALE = 0.05; // 1440 -> 72 units wide, 700 -> 35 units deep
@@ -179,7 +180,7 @@ function createCargoPlane3D(accentColor: number): THREE.Group {
   hStab.castShadow = true;
   group.add(hStab);
 
-  group.scale.setScalar(1.05);
+  group.scale.setScalar(1.22);
   return group;
 }
 
@@ -337,11 +338,11 @@ function createContainerShip3D(): THREE.Group {
     group.add(container);
   });
 
-  group.scale.setScalar(0.95);
+  group.scale.setScalar(1.18);
   return group;
 }
 
-export const ExportCorridorAnimation: React.FC<ExportCorridorAnimationProps> = ({ locale }) => {
+export const ExportCorridorAnimation: React.FC<ExportCorridorAnimationProps> = ({ locale, customCities }) => {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const labelRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -366,34 +367,36 @@ export const ExportCorridorAnimation: React.FC<ExportCorridorAnimationProps> = (
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.04;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xffffff);
-    scene.fog = new THREE.Fog(0xffffff, 48, 88);
+    scene.fog = null;
 
-    const camera = new THREE.PerspectiveCamera(34, 1440 / 700, 0.5, 160);
-    const baseCamTarget = new THREE.Vector3(-0.5, 0, -1.2);
+    // Straight, level architectural 2.5D/3D camera: low telephoto FOV eliminates trapezoid/skew distortion
+    // while keeping genuine 3D relief, arcing flight tubes, and soft cast shadows.
+    const camera = new THREE.PerspectiveCamera(16, 1440 / 700, 1, 260);
+    const baseCamTarget = new THREE.Vector3(0, 0, -0.4);
 
     // ── Studio Architectural Lighting ──
     const hemi = new THREE.HemisphereLight(0xffffff, 0xe2e8f0, 1.35);
     scene.add(hemi);
 
     const sun = new THREE.DirectionalLight(0xffffff, 1.55);
-    sun.position.set(18, 34, 22);
+    sun.position.set(16, 42, 20);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.near = 5;
-    sun.shadow.camera.far = 90;
-    sun.shadow.camera.left = -36;
-    sun.shadow.camera.right = 36;
-    sun.shadow.camera.top = 24;
-    sun.shadow.camera.bottom = -24;
-    sun.shadow.bias = -0.0005;
+    sun.shadow.camera.far = 110;
+    sun.shadow.camera.left = -40;
+    sun.shadow.camera.right = 40;
+    sun.shadow.camera.top = 26;
+    sun.shadow.camera.bottom = -26;
+    sun.shadow.bias = -0.0004;
     scene.add(sun);
 
-    const rim = new THREE.DirectionalLight(0xdbeafe, 0.55);
-    rim.position.set(-25, 18, -20);
+    const rim = new THREE.DirectionalLight(0xdbeafe, 0.5);
+    rim.position.set(-22, 24, -18);
     scene.add(rim);
 
     // ── Real Natural Earth Map Texture on Pure White Floor ──
@@ -407,9 +410,9 @@ export const ExportCorridorAnimation: React.FC<ExportCorridorAnimationProps> = (
     tCtx.save();
     tCtx.scale(2, 2);
 
-    // Subtle lat/lon grid
-    tCtx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
-    tCtx.lineWidth = 0.6;
+    // Subtle crisp lat/lon grid
+    tCtx.strokeStyle = 'rgba(226, 232, 240, 0.6)';
+    tCtx.lineWidth = 0.65;
     for (let gx = 120; gx < MAP_WIDTH; gx += 120) {
       tCtx.beginPath();
       tCtx.moveTo(gx, 0);
@@ -423,10 +426,10 @@ export const ExportCorridorAnimation: React.FC<ExportCorridorAnimationProps> = (
       tCtx.stroke();
     }
 
-    // Real Continents & Country Borders
-    tCtx.fillStyle = '#eff4f8';
-    tCtx.strokeStyle = '#d6e0ec';
-    tCtx.lineWidth = 0.9;
+    // Real Continents & Country Borders (crisp 2D cartographic clarity)
+    tCtx.fillStyle = '#eaf1f7';
+    tCtx.strokeStyle = '#cbd5e1';
+    tCtx.lineWidth = 1.05;
     EURASIA_COUNTRY_PATHS.forEach((d) => {
       const p = new Path2D(d);
       tCtx.fill(p);
@@ -449,27 +452,27 @@ export const ExportCorridorAnimation: React.FC<ExportCorridorAnimationProps> = (
     mapPlane.receiveShadow = true;
     scene.add(mapPlane);
 
-    // ── 3D Extruded Azerbaijan Relief ──
+    // ── 3D Extruded Azerbaijan Relief (pronounced 2.5D sculptural pop) ──
     const azShapes = parseSvgToShapes(AZERBAIJAN_PATH);
     const azGeo = new THREE.ExtrudeGeometry(azShapes, {
-      depth: 0.24,
+      depth: 0.48,
       bevelEnabled: true,
-      bevelThickness: 0.04,
-      bevelSize: 0.04,
+      bevelThickness: 0.06,
+      bevelSize: 0.05,
       bevelSegments: 2,
     });
     azGeo.rotateX(-Math.PI / 2);
     const azMat = new THREE.MeshStandardMaterial({
       color: 0x00b58d,
-      roughness: 0.35,
-      metalness: 0.15,
+      roughness: 0.32,
+      metalness: 0.14,
     });
     const azMesh = new THREE.Mesh(azGeo, azMat);
     azMesh.castShadow = true;
     azMesh.receiveShadow = true;
     scene.add(azMesh);
 
-    const bakuWorld = toWorld(MAP_COORDS.baku, 0.28);
+    const bakuWorld = toWorld(MAP_COORDS.baku, 0.52);
 
     // Baku Origin Beacon Rings
     const radarRings: THREE.Mesh[] = [];
@@ -655,11 +658,11 @@ export const ExportCorridorAnimation: React.FC<ExportCorridorAnimationProps> = (
     const animate = (now: number) => {
       const tSec = Math.max(0, (now - startTime) / 1000);
 
-      // Smooth architectural 3D camera motion (tilted elevated angle over Baku & Eurasia)
+      // Clean, straight, level 2.5D/3D camera — centered on X with zero sideways wobble or crooked perspective
       camera.position.set(
-        -0.5 + Math.sin(tSec * 0.22) * 2.2,
-        29.5 + Math.cos(tSec * 0.18) * 1.4,
-        34.0 + Math.sin(tSec * 0.15) * 1.6
+        0,
+        112 + Math.sin(tSec * 0.35) * 0.6,
+        24
       );
       camera.lookAt(baseCamTarget);
 
@@ -743,20 +746,31 @@ export const ExportCorridorAnimation: React.FC<ExportCorridorAnimationProps> = (
     };
   }, [locale]);
 
+  const DEFAULT_CITY_LABELS: Record<string, Record<string, string>> = {
+    baku:      { AZ: 'BAKI · AZƏRBAYCAN', EN: 'BAKU · AZERBAIJAN', TR: 'BAKÜ · AZERBAYCAN', RU: 'БАКУ · АЗЕРБАЙДЖАН', AR: 'باكو · أذربيجان', ES: 'BAKÚ · AZERBAIYÁN' },
+    london:    { AZ: 'London · Böyük Britaniya', EN: 'London · UK', TR: 'Londra · Birleşik Krallık', RU: 'Лондон', AR: 'لندن · المملكة المتحدة', ES: 'Londres · Reino Unido' },
+    frankfurt: { AZ: 'Frankfurt · Aİ', EN: 'Frankfurt · EU', TR: 'Frankfurt · AB', RU: 'Франкфурт · ЕС', AR: 'فرانكفورت · الاتحاد الأوروبي', ES: 'Fráncfort · UE' },
+    mersin:    { AZ: 'Mersin · Türkiyə', EN: 'Mersin · TR', TR: 'Mersin · Türkiye', RU: 'Мерсин · Турция', AR: 'مرسين · تركيا', ES: 'Mersin · Turquía' },
+    dubai:     { AZ: 'Dubay · Körfəz', EN: 'Dubai · UAE', TR: 'Dubai · Körfez', RU: 'Дубай · ОАЭ', AR: 'دبي · الإمارات', ES: 'Dubái · EAU' },
+    almaty:    { AZ: 'Almatı', EN: 'Almaty', TR: 'Almatı', RU: 'Алматы', AR: 'ألماتي', ES: 'Almaty' },
+    shanghai:  { AZ: 'Şanxay · Çin', EN: 'Shanghai · CN', TR: 'Şanghay · Çin', RU: 'Шанхай · Китай', AR: 'شنغهاي · الصين', ES: 'Shanghái · China' },
+    moscow:    { AZ: 'Moskva', EN: 'Moscow', TR: 'Moskova', RU: 'Москва', AR: 'موسكو', ES: 'Moscú' },
+    mumbai:    { AZ: 'Mumbay', EN: 'Mumbai', TR: 'Mumbai', RU: 'Мумбаи', AR: 'مومباي', ES: 'Bombay' },
+  };
+
+  const resolveCity = (id: string) =>
+    customCities?.[id]?.[locale] || customCities?.[id]?.AZ || customCities?.[id]?.EN || DEFAULT_CITY_LABELS[id]?.[locale] || DEFAULT_CITY_LABELS[id]?.EN || id;
+
   const labels = [
-    {
-      id: 'baku',
-      text: locale === 'TR' ? 'BAKÜ · AZERBAYCAN' : locale === 'RU' ? 'БАКУ · АЗЕРБАЙДЖАН' : 'BAKI · AZƏRBAYCAN',
-      primary: true,
-    },
-    { id: 'london', text: locale === 'TR' ? 'Londra · Birleşik Krallık' : locale === 'RU' ? 'Лондон' : 'London · UK', dot: '#0075D5' },
-    { id: 'frankfurt', text: locale === 'TR' ? 'Frankfurt · AB' : locale === 'RU' ? 'Франкфурт' : 'Frankfurt · EU', dot: '#0075D5' },
-    { id: 'mersin', text: locale === 'TR' ? 'Mersin · Türkiye' : locale === 'RU' ? 'Мерсин' : locale === 'AZ' ? 'Mersin · Türkiyə' : 'Mersin · TR', dot: '#00B58D' },
-    { id: 'dubai', text: locale === 'TR' ? 'Dubai · Körfez' : locale === 'RU' ? 'Дубай' : locale === 'AZ' ? 'Dubay · Körfəz' : 'Dubai · UAE', dot: '#d97706' },
-    { id: 'almaty', text: locale === 'TR' ? 'Almatı' : locale === 'RU' ? 'Алматы' : 'Almaty', dot: '#6366f1' },
-    { id: 'shanghai', text: locale === 'TR' ? 'Şanghay · Çin' : locale === 'RU' ? 'Шанхай' : locale === 'AZ' ? 'Şanxay · Çin' : 'Shanghai · CN', dot: '#4f46e5' },
-    { id: 'moscow', text: locale === 'TR' ? 'Moskova' : locale === 'RU' ? 'Москва' : locale === 'AZ' ? 'Moskva' : 'Moscow', dot: '#0d9488' },
-    { id: 'mumbai', text: locale === 'TR' ? 'Mumbai' : locale === 'RU' ? 'Мумбаи' : locale === 'AZ' ? 'Mumbay' : 'Mumbai', dot: '#ea580c' },
+    { id: 'baku',      text: resolveCity('baku'), primary: true },
+    { id: 'london',    text: resolveCity('london'), dot: '#0075D5' },
+    { id: 'frankfurt', text: resolveCity('frankfurt'), dot: '#0075D5' },
+    { id: 'mersin',    text: resolveCity('mersin'), dot: '#00B58D' },
+    { id: 'dubai',     text: resolveCity('dubai'), dot: '#d97706' },
+    { id: 'almaty',    text: resolveCity('almaty'), dot: '#6366f1' },
+    { id: 'shanghai',  text: resolveCity('shanghai'), dot: '#4f46e5' },
+    { id: 'moscow',    text: resolveCity('moscow'), dot: '#0d9488' },
+    { id: 'mumbai',    text: resolveCity('mumbai'), dot: '#ea580c' },
   ];
 
   return (
