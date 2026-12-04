@@ -46,6 +46,26 @@ const ML: Record<string, Record<string, string>> = {
   // Search Modal
   searchPlaceholder: { AZ: 'Məhsul adı, HS kodu (məs. 080222) və ya bölgə ilə axtar...', RU: 'Поиск по наименованию товара, коду HS или региону...', TR: 'Ürün adı, HS kodu veya bölgeye göre ara...', AR: 'ابحث باسم السلعة أو رمز HS أو المنطقة...', ES: 'Buscar por nombre de producto, código HS o región...', EN: 'Search by commodity name, HS Code (e.g. 080222, 5701, 2515), or region...' },
   requestBtn: { AZ: 'Sorğu Göndər', RU: 'Запросить', TR: 'Talep Et', ES: 'Solicitar', AR: 'طلب', EN: 'Request' },
+  // Remaining RFQ / Producer / Dossier UI strings (6 languages)
+  addCommodityLine: { AZ: 'Məhsul Sətri Əlavə Et', EN: 'Add Commodity Line', TR: 'Ürün Satırı Ekle', RU: 'Добавить позицию', AR: 'إضافة بند سلعة', ES: 'Agregar línea de producto' },
+  customProduct: { AZ: 'Xüsusi Məhsul', EN: 'Custom Product', TR: 'Özel Ürün', RU: 'Другой товар', AR: 'منتج مخصص', ES: 'Producto personalizado' },
+  phCommodity: { AZ: 'məs. Orqanik Nar Şirəsi', EN: 'e.g. Organic Pomegranate Juice', TR: 'ör. Organik Nar Suyu', RU: 'напр. Органический гранатовый сок', AR: 'مثال: عصير رمان عضوي', ES: 'ej. Jugo de Granada Orgánico' },
+  phQty: { AZ: 'məs. 20', EN: 'e.g. 20', TR: 'ör. 20', RU: 'напр. 20', AR: 'مثال: 20', ES: 'ej. 20' },
+  selectUnit: { AZ: 'Vahid seçin...', EN: 'Select Unit...', TR: 'Birim seçin...', RU: 'Выберите единицу...', AR: 'اختر الوحدة...', ES: 'Seleccionar unidad...' },
+  phPort: { AZ: 'məs. Konstansa, Poti, Mersin, Rotterdam...', EN: 'e.g. Constanța, Poti, Mersin, Rotterdam...', TR: 'ör. Köstence, Poti, Mersin, Rotterdam...', RU: 'напр. Констанца, Поти, Мерсин, Роттердам...', AR: 'مثال: كونستانتا، بوتي، مرسين، روتردام...', ES: 'ej. Constanza, Poti, Mersin, Róterdam...' },
+  phBuyerCompany: { AZ: 'məs. EuroAgro Commodities GmbH', EN: 'e.g. EuroAgro Commodities GmbH', TR: 'ör. EuroAgro Commodities GmbH', RU: 'напр. EuroAgro Commodities GmbH', AR: 'مثال: EuroAgro Commodities GmbH', ES: 'ej. EuroAgro Commodities GmbH' },
+  selectDestCountry: { AZ: 'Təyinat ölkəsini seçin...', EN: 'Select Destination Country...', TR: 'Varış ülkesini seçin...', RU: 'Выберите страну назначения...', AR: 'اختر بلد الوجهة...', ES: 'Seleccionar país de destino...' },
+  phProducerCompany: { AZ: 'məs. Zaqatala Agro Processing MMC', EN: 'e.g. Zaqatala Agro Processing LLC', TR: 'ör. Zaqatala Agro Processing Ltd.', RU: 'напр. Zaqatala Agro Processing LLC', AR: 'مثال: Zaqatala Agro Processing LLC', ES: 'ej. Zaqatala Agro Processing LLC' },
+  selectEconRegion: { AZ: 'İqtisadi regionu seçin...', EN: 'Select Economic Region...', TR: 'Ekonomik bölgeyi seçin...', RU: 'Выберите экономический регион...', AR: 'اختر المنطقة الاقتصادية...', ES: 'Seleccionar región económica...' },
+  phProducerProduct: { AZ: 'məs. Qovrulmuş Fındıq Ləpəsi', EN: 'e.g. Roasted Hazelnut Kernels', TR: 'ör. Kavrulmuş Fındık İçi', RU: 'напр. Жареное ядро фундука', AR: 'مثال: لب البندق المحمص', ES: 'ej. Avellanas tostadas' },
+  phHsCode: { AZ: 'məs. 080222', EN: 'e.g. 080222', TR: 'ör. 080222', RU: 'напр. 080222', AR: 'مثال: 080222', ES: 'ej. 080222' },
+  phCapacity: { AZ: 'məs. 100 Ton / Ay', EN: 'e.g. 100 MT / Month', TR: 'ör. 100 Ton / Ay', RU: 'напр. 100 тонн / мес', AR: 'مثال: 100 طن / شهر', ES: 'ej. 100 TM / Mes' },
+  phAddCertShort: { AZ: 'Sertifikat əlavə et (məs. HACCP)...', EN: 'Add a certification (e.g. HACCP)...', TR: 'Sertifika ekle (ör. HACCP)...', RU: 'Добавить сертификат (напр. HACCP)...', AR: 'أضف شهادة (مثل HACCP)...', ES: 'Agregar certificación (ej. HACCP)...' },
+  phAddDest: { AZ: 'Hədəf ölkə əlavə et (məs. Yaponiya)...', EN: 'Add a destination (e.g. Japan)...', TR: 'Hedef ülke ekle (ör. Japonya)...', RU: 'Добавить направление (напр. Япония)...', AR: 'أضف وجهة (مثل اليابان)...', ES: 'Agregar destino (ej. Japón)...' },
+  dossierSaved: { AZ: 'Yerli Reyestrə Saxlanıldı · Rəsmi Çap Sənədi', EN: 'Saved to Local Registry · Official Printable Dossier', TR: 'Yerel Kayda Alındı · Resmi Yazdırılabilir Dosya', RU: 'Сохранено в реестре · Официальное досье', AR: 'تم الحفظ في السجل · ملف رسمي قابل للطباعة', ES: 'Guardado en registro · Expediente oficial imprimible' },
+  exportJson: { AZ: 'JSON Yüklə', EN: 'Export JSON', TR: 'JSON İndir', RU: 'Экспорт JSON', AR: 'تصدير JSON', ES: 'Exportar JSON' },
+  commodityDesc: { AZ: 'Məhsul Təsviri', EN: 'Commodity Description', TR: 'Ürün Açıklaması', RU: 'Описание товара', AR: 'وصف السلعة', ES: 'Descripción del producto' },
+  requestedVolume: { AZ: 'Tələb Olunan Həcm', EN: 'Requested Volume', TR: 'Talep Edilen Miktar', RU: 'Запрашиваемый объем', AR: 'الكمية المطلوبة', ES: 'Volumen solicitado' },
 };
 
 const ml = (key: string, locale: string): string =>
@@ -381,7 +401,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                 className="text-xs font-bold text-brandGreen hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <i className="fa-solid fa-plus text-[10px]"></i>
-                <span>Add Commodity Line</span>
+                <span>{ml('addCommodityLine', locale)}</span>
               </button>
             </div>
             <div className="space-y-2.5">
@@ -404,7 +424,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                         type="button"
                         onClick={() => setItemModes(prev => { const n = [...prev]; n[idx] = 'custom'; return n; })}
                         className={`text-[10px] font-bold px-2.5 py-1 rounded cursor-pointer transition-colors ${mode === 'custom' ? 'bg-slate-800 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'}`}
-                      >Custom Product</button>
+                      >{ml('customProduct', locale)}</button>
                     </div>
                   )}
 
@@ -433,7 +453,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                       type="text"
                       value={item.productName || ''}
                       onChange={(e) => setItems(prev => prev.map((it, i) => i === idx ? { ...it, productName: e.target.value } : it))}
-                      placeholder="e.g. Organic Pomegranate Juice"
+                      placeholder={ml('phCommodity', locale)}
                       className="w-full h-9 px-2.5 text-xs bg-white border border-slate-300 rounded text-slate-900 focus:outline-none focus:border-slate-400"
                     />
                     )}
@@ -453,7 +473,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                         )
                       }
                       className="w-full h-9 px-2.5 text-xs font-semibold bg-white border border-slate-300 rounded text-slate-900 tabular-nums focus:outline-none focus:border-slate-400"
-                      placeholder="e.g. 20"
+                      placeholder={ml('phQty', locale)}
                     />
                   </div>
                   <div className={items.length > 1 ? "sm:col-span-3" : "sm:col-span-3"}>
@@ -473,7 +493,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                       }
                       className="w-full h-9 px-3 text-xs font-semibold bg-white border border-slate-300 rounded text-slate-900 focus:outline-none focus:border-slate-400"
                     >
-                      <option value="" disabled>Select Unit...</option>
+                      <option value="" disabled>{ml('selectUnit', locale)}</option>
                       <option value="MT">MT (Metric Tons)</option>
                       <option value="20ft FCL">20ft FCL</option>
                       <option value="40ft FCL">40ft FCL</option>
@@ -529,7 +549,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                 list="rfq-destination-ports"
                 value={destinationPort}
                 onChange={(e) => setDestinationPort(e.target.value)}
-                placeholder="e.g. Constanța, Poti, Mersin, Rotterdam..."
+                placeholder={ml('phPort', locale)}
                 className="w-full h-10 px-3 text-xs bg-white border border-slate-300 rounded text-slate-900"
               />
               {rfqCfg?.destinationPorts && rfqCfg.destinationPorts.length > 0 && (
@@ -647,7 +667,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                   required
                   value={buyerCompany}
                   onChange={(e) => setBuyerCompany(e.target.value)}
-                  placeholder="e.g. EuroAgro Commodities GmbH"
+                  placeholder={ml('phBuyerCompany', locale)}
                   className="w-full h-10 px-3 text-xs bg-white border border-slate-300 rounded text-slate-900"
                 />
               </div>
@@ -659,7 +679,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                   value={country}
                   onChange={(val) => setCountry(val)}
                   required
-                  placeholder="Select Destination Country..."
+                  placeholder={ml('selectDestCountry', locale)}
                 />
               </div>
               <div>
@@ -976,7 +996,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
                 required
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
-                placeholder="e.g. Zaqatala Agro Processing LLC"
+                placeholder={ml('phProducerCompany', locale)}
                 className="w-full h-10 px-3 text-xs bg-white border border-slate-300 rounded text-slate-900"
               />
             </div>
@@ -1005,7 +1025,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
                 onChange={(e) => setEconomicRegion(e.target.value)}
                 className="w-full h-10 px-3 text-xs font-semibold bg-white border border-slate-300 rounded text-slate-900"
               >
-                <option value="" disabled>Select Economic Region...</option>
+                <option value="" disabled>{ml('selectEconRegion', locale)}</option>
                 {regions.map((r) => (
                   <option key={r} value={r}>
                     {r}
@@ -1022,7 +1042,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
                 required
                 value={productName}
                 onChange={(e) => setProductName(e.target.value)}
-                placeholder="e.g. Roasted Hazelnut Kernels"
+                placeholder={ml('phProducerProduct', locale)}
                 className="w-full h-10 px-3 text-xs bg-white border border-slate-300 rounded text-slate-900"
               />
             </div>
@@ -1034,7 +1054,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
                 <input
                   type="text"
                   value={hsCode}
-                  placeholder="e.g. 080222"
+                  placeholder={ml('phHsCode', locale)}
                   onChange={(e) => setHsCode(e.target.value)}
                   className="w-full h-10 px-3 text-xs bg-white border border-slate-300 rounded text-slate-900 tabular-nums"
                 />
@@ -1046,7 +1066,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
                 <input
                   type="text"
                   value={monthlyCapacity}
-                  placeholder="e.g. 100 MT / Month"
+                  placeholder={ml('phCapacity', locale)}
                   onChange={(e) => setMonthlyCapacity(e.target.value)}
                   className="w-full h-10 px-2.5 text-xs bg-white border border-slate-300 rounded text-slate-900"
                 />
@@ -1121,7 +1141,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
                   value={customCert}
                   onChange={(e) => setCustomCert(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomCert(); } }}
-                  placeholder="Add a certification (e.g. HACCP)..."
+                  placeholder={ml('phAddCertShort', locale)}
                   className="flex-1 h-8 px-2.5 text-xs bg-white border border-slate-300 rounded text-slate-900"
                 />
                 <button
@@ -1199,7 +1219,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
                   value={customMarket}
                   onChange={(e) => setCustomMarket(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomMarket(); } }}
-                  placeholder="Add a destination (e.g. Japan)..."
+                  placeholder={ml('phAddDest', locale)}
                   className="flex-1 h-8 px-2.5 text-xs bg-white border border-slate-300 rounded text-slate-900"
                 />
                 <button
@@ -1325,7 +1345,7 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
         <div className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between no-print shrink-0">
           <div className="flex items-center gap-2 text-xs font-bold text-brandNavy">
             <i className="fa-solid fa-circle-check text-brandGreen"></i>
-            <span>Saved to Local Registry · Official Printable Dossier</span>
+            <span>{ml('dossierSaved', locale)}</span>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -1334,7 +1354,7 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
               className="px-3 py-1.5 text-xs font-bold text-brandNavy bg-white border border-slate-300 hover:bg-slate-50 rounded cursor-pointer flex items-center gap-1.5"
             >
               <i className="fa-solid fa-download text-[11px]"></i>
-              <span>Export JSON</span>
+              <span>{ml('exportJson', locale)}</span>
             </button>
             <button
               type="button"
@@ -1425,9 +1445,9 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
                   <thead>
                     <tr className="bg-slate-100 text-slate-600 uppercase text-[10px] font-bold">
                       <th className="p-2.5 border-b border-slate-200">#</th>
-                      <th className="p-2.5 border-b border-slate-200">Commodity Description</th>
+                      <th className="p-2.5 border-b border-slate-200">{ml('commodityDesc', locale)}</th>
                       <th className="p-2.5 border-b border-slate-200">HS Code</th>
-                      <th className="p-2.5 border-b border-slate-200 text-right">Requested Volume</th>
+                      <th className="p-2.5 border-b border-slate-200 text-right">{ml('requestedVolume', locale)}</th>
                     </tr>
                   </thead>
                   <tbody>
