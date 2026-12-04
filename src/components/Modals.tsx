@@ -766,12 +766,8 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
 
 </form>
         {/* Sticky footer */}
-        <div className="shrink-0 px-4 sm:px-6 py-3 border-t border-slate-200 bg-white flex flex-col sm:flex-row items-center justify-between gap-3">
-          <span className="text-[11px] text-slate-500 hidden sm:block">
-            <i className="fa-solid fa-shield-halved text-brandGreen mr-1.5"></i>
-            Target RFQ Match SLA: <strong>&lt; 48 Hours</strong> with 3+ verified Azerbaijani producers.
-          </span>
-<div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+        <div className="shrink-0 px-4 sm:px-6 py-3 border-t border-slate-200 bg-white flex items-center justify-end gap-3">
+          <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
             <button
               type="button"
               form="rfq-form"
