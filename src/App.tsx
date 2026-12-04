@@ -246,14 +246,15 @@ export default function App() {
             const ogDesc = document.querySelector('meta[property="og:description"]');
             if (ogDesc) ogDesc.setAttribute('content', newDesc);
           }
-          if (s.keywords) {
+          const newKeywords = pageOverride?.keywords || s.keywords;
+          if (newKeywords) {
             let metaKw = document.querySelector('meta[name="keywords"]');
             if (!metaKw) {
               metaKw = document.createElement('meta');
               metaKw.setAttribute('name', 'keywords');
               document.head.appendChild(metaKw);
             }
-            metaKw.setAttribute('content', s.keywords);
+            metaKw.setAttribute('content', newKeywords);
           }
           if (s.ogImage) {
             const ogImg = document.querySelector('meta[property="og:image"]');
