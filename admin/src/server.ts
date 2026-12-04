@@ -3341,7 +3341,13 @@ function renderFormEmail(templateKey: string, vars: Record<string, unknown>): { 
 }
 
 function getSmtpSettings() {
-  return mainDb.prepare('SELECT * FROM smtp_settings WHERE id = 1').get() as any;
+  const row = mainDb.prepare('SELECT * FROM smtp_settings WHERE id = 1').get() as any;
+  if (!row) return row;
+  const host = String(row.host || '').trim() || 'mail.azexbuy.com';
+  const port = row.host ? (parseInt(String(row.port)) || 465) : 465;
+  const secure = row.host ? (port === 465 ? 1 : port === 587 ? 0 : row.secure) : 1;
+  const user = String(row.user || '').trim() || 'info@azexbuy.com';
+  return { ...row, host, port, secure, user };
 }
 
 // Parse per-account SMTP configs from email_routes JSON
@@ -3363,9 +3369,9 @@ function getAccountSmtpConfig(targetEmail?: string) {
   const custom = routes[targetEmail.toLowerCase().trim()];
   // Use per-email password/config whenever a password or custom server is configured for this email
   if (custom && (custom.password || (custom.enabled && custom.host && custom.user))) {
-    const host = String(custom.host || globalSmtp?.host || '').trim();
-    const port = parseInt(String(custom.port || globalSmtp?.port || 587)) || 587;
-    const secure = port === 465 ? true : port === 587 ? false : Boolean(custom.secure !== undefined ? custom.secure : globalSmtp?.secure);
+    const host = String(custom.host || globalSmtp?.host || 'mail.azexbuy.com').trim();
+    const port = parseInt(String(custom.port || globalSmtp?.port || 465)) || 465;
+    const secure = port === 465 ? true : port === 587 ? false : Boolean(custom.secure !== undefined ? custom.secure : true);
     const user = String(custom.user || targetEmail).trim();
     const password = String(custom.password || globalSmtp?.password || '').trim();
 

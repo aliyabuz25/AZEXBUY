@@ -58,13 +58,13 @@ interface EmailLog {
 }
 
 const EMPTY_FORM: SmtpForm = {
-  host: '',
-  port: '587',
-  secure: false,
-  user: '',
+  host: 'mail.azexbuy.com',
+  port: '465',
+  secure: true,
+  user: 'info@azexbuy.com',
   password: '',
   from_name: 'AZEXBUY',
-  from_email: '',
+  from_email: 'info@azexbuy.com',
   notify_email: 'info@azexbuy.com',
   enabled: false,
   rfq_email: 'procurement@azexbuy.com',
@@ -273,13 +273,13 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
       if (d && !d.error) {
         setHasStoredPassword(Boolean(d.password));
         setForm({
-          host: d.host || '',
-          port: String(d.port || 587),
-          secure: Boolean(d.secure),
-          user: d.user || '',
+          host: d.host || 'mail.azexbuy.com',
+          port: String(d.port || 465),
+          secure: d.host ? Boolean(d.secure) : true,
+          user: d.user || 'info@azexbuy.com',
           password: d.password || '',
           from_name: d.from_name || 'AZEXBUY',
-          from_email: d.from_email || '',
+          from_email: d.from_email || d.user || 'info@azexbuy.com',
           notify_email: d.notify_email || 'info@azexbuy.com',
           enabled: Boolean(d.enabled),
           rfq_email: d.rfq_email || 'procurement@azexbuy.com',
@@ -461,9 +461,9 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
       const accCfg = deptKey ? (form.email_routes?.[deptKey] || {}) : {};
       const payload = departmentEmail
         ? {
-            host: accCfg.host || form.host,
-            port: accCfg.port || form.port,
-            secure: accCfg.port ? Boolean(accCfg.secure) : form.secure,
+            host: accCfg.host || form.host || 'mail.azexbuy.com',
+            port: accCfg.port || form.port || '465',
+            secure: accCfg.port ? Boolean(accCfg.secure) : (form.port ? form.secure : true),
             user: accCfg.user || departmentEmail,
             password: accCfg.password || '',
             from_name: accCfg.from_name || form.from_name,
@@ -472,13 +472,13 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
             departmentEmail,
           }
         : {
-            host: form.host,
-            port: form.port,
-            secure: form.secure,
-            user: form.user,
+            host: form.host || 'mail.azexbuy.com',
+            port: form.port || '465',
+            secure: form.port ? form.secure : true,
+            user: form.user || 'info@azexbuy.com',
             password: form.password,
             from_name: form.from_name,
-            from_email: form.from_email || form.user,
+            from_email: form.from_email || form.user || 'info@azexbuy.com',
             to: destination,
           };
 

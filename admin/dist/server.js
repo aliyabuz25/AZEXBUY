@@ -6894,7 +6894,13 @@ function renderFormEmail(templateKey, vars) {
   return { subject, html };
 }
 function getSmtpSettings() {
-  return mainDb.prepare("SELECT * FROM smtp_settings WHERE id = 1").get();
+  const row = mainDb.prepare("SELECT * FROM smtp_settings WHERE id = 1").get();
+  if (!row) return row;
+  const host = String(row.host || "").trim() || "mail.azexbuy.com";
+  const port = row.host ? parseInt(String(row.port)) || 465 : 465;
+  const secure = row.host ? port === 465 ? 1 : port === 587 ? 0 : row.secure : 1;
+  const user = String(row.user || "").trim() || "info@azexbuy.com";
+  return { ...row, host, port, secure, user };
 }
 function getAccountSmtpConfig(targetEmail) {
   const globalSmtp = getSmtpSettings();
@@ -6909,9 +6915,9 @@ function getAccountSmtpConfig(targetEmail) {
   }
   const custom = routes[targetEmail.toLowerCase().trim()];
   if (custom && (custom.password || custom.enabled && custom.host && custom.user)) {
-    const host = String(custom.host || globalSmtp?.host || "").trim();
-    const port = parseInt(String(custom.port || globalSmtp?.port || 587)) || 587;
-    const secure = port === 465 ? true : port === 587 ? false : Boolean(custom.secure !== void 0 ? custom.secure : globalSmtp?.secure);
+    const host = String(custom.host || globalSmtp?.host || "mail.azexbuy.com").trim();
+    const port = parseInt(String(custom.port || globalSmtp?.port || 465)) || 465;
+    const secure = port === 465 ? true : port === 587 ? false : Boolean(custom.secure !== void 0 ? custom.secure : true);
     const user = String(custom.user || targetEmail).trim();
     const password = String(custom.password || globalSmtp?.password || "").trim();
     if (host && user && password) {
