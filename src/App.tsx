@@ -1454,8 +1454,7 @@ export default function App() {
               </h4>
               <p className="text-slate-400 leading-relaxed mb-2">{t.footer.hqAddress}</p>
               <div className="space-y-1.5 pt-1 text-slate-300">
-                <p className="font-semibold tabular-nums flex items-center gap-2">
-                  <span className="text-slate-400 font-normal">Tel:</span>
+                <p className="font-semibold tabular-nums">
                   <a
                     href={`tel:${(contact.phone || '+994 10 509 19 59').replace(/\s+/g, '')}`}
                     className="hover:text-white hover:underline transition-colors"
@@ -1463,8 +1462,7 @@ export default function App() {
                     {contact.phone || '+994 10 509 19 59'}
                   </a>
                 </p>
-                <p className="font-semibold flex items-center gap-2">
-                  <span className="text-slate-400 font-normal">Email:</span>
+                <p className="font-semibold">
                   <a
                     href={`mailto:${contact.email || 'info@azexbuy.com'}`}
                     className="hover:text-white hover:underline transition-colors"
@@ -1473,8 +1471,7 @@ export default function App() {
                   </a>
                 </p>
                 {(contact.emailAlt || 'support@azexbuy.com') && (
-                  <p className="font-semibold flex items-center gap-2">
-                    <span className="text-slate-400 font-normal">Dəstək:</span>
+                  <p className="font-semibold">
                     <a
                       href={`mailto:${contact.emailAlt || 'support@azexbuy.com'}`}
                       className="hover:text-white hover:underline transition-colors"
