@@ -1218,20 +1218,6 @@ export default function App() {
               className="relative w-full bg-[#00243E] text-white overflow-hidden min-h-[160px] sm:min-h-[180px] lg:min-h-[190px] flex items-center border-t border-gray-100"
               data-purpose="azerbaijan-advantages"
             >
-              {/* Full-width Panoramic Baku Boulevard Sunset Background Image */}
-              <div className="absolute inset-0 z-0">
-                <img
-                  alt="Baku Boulevard, Caspian Sea, Flame Towers, and Baku TV Tower panorama at dusk"
-                  className="w-full h-full object-cover object-right"
-                  referrerPolicy="no-referrer"
-                  src={optimizeImageUrl(whyAzImage, 1200)}
-                  loading="lazy"
-                  decoding="async"
-                />
-                {/* Smooth deep navy gradient overlay transitioning to transparent on the right */}
-                <div className="absolute inset-0 bg-gradient-to-r from-[#00243E] via-[#00243E]/90 via-45% to-transparent"></div>
-              </div>
-
               <div className="custom-container relative z-10 w-full py-7 sm:py-8">
                 <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 lg:gap-10">
                   {/* Left: Heading, Subtitle & Button */}
