@@ -93,6 +93,105 @@ const ML: Record<string, Record<string, string>> = {
   exportDirectorLabel: { AZ: 'İxrac Direktoru / Əlaqə Şəxsi', EN: 'Export Director / Contact', TR: 'İhracat Direktörü / İlgili Kişi', RU: 'Директор по экспорту / Контакт', AR: 'مدير التصدير / جهة الاتصال', ES: 'Director de exportación / Contacto' },
   officialEmailLabel: { AZ: 'Rəsmi E-poçt *', EN: 'Official Email *', TR: 'Resmi E-posta *', RU: 'Официальный e-mail *', AR: 'البريد الإلكتروني الرسمي *', ES: 'Correo oficial *' },
   printSavePdf: { AZ: 'Çap Et / PDF Saxla', EN: 'Print / Save PDF', TR: 'Yazdır / PDF Kaydet', RU: 'Печать / Сохранить PDF', AR: 'طباعة / حفظ PDF', ES: 'Imprimir / Guardar PDF' },
+  productNameLabel: { AZ: 'Məhsul Adı *', EN: 'Product Name *', TR: 'Ürün Adı *', RU: 'Наименование товара *', AR: 'اسم المنتج *', ES: 'Nombre del producto *' },
+  unitMT: { AZ: 'Ton (Metrik Ton)', EN: 'MT (Metric Tons)', TR: 'Ton (Metrik Ton)', RU: 'Тонны (МТ)', AR: 'طن متري (MT)', ES: 'Toneladas métricas (MT)' },
+  unit20FCL: { AZ: '20ft Konteyner (FCL)', EN: '20ft FCL', TR: '20ft Konteyner (FCL)', RU: '20ft контейнер (FCL)', AR: 'حاوية 20 قدم (FCL)', ES: 'Contenedor 20ft (FCL)' },
+  unit40FCL: { AZ: '40ft Konteyner (FCL)', EN: '40ft FCL', TR: '40ft Konteyner (FCL)', RU: '40ft контейнер (FCL)', AR: 'حاوية 40 قدم (FCL)', ES: 'Contenedor 40ft (FCL)' },
+  unitM2: { AZ: 'm² (Plitə / Xalça)', EN: 'm² (Slabs/Rugs)', TR: 'm² (Plaka / Halı)', RU: 'м² (Плиты / Ковры)', AR: 'م² (ألواح / سجاد)', ES: 'm² (Placas / Alfombras)' },
+  unitUnits: { AZ: 'Ədəd / Partiya', EN: 'Units / Lots', TR: 'Adet / Parti', RU: 'Штуки / Партии', AR: 'وحدات / شحنات', ES: 'Unidades / Lotes' },
+  taxIdLabel: { AZ: 'VÖEN / Vergi Nömrəsi *', EN: 'Tax ID (VÖEN / TIN) *', TR: 'Vergi No (VÖEN / TIN) *', RU: 'ИНН / VÖEN *', AR: 'الرقم الضريبي (VÖEN / TIN) *', ES: 'NIF / VÖEN *' },
+  taxIdPh: { AZ: '10 rəqəmli VÖEN', EN: '10-digit VÖEN', TR: '10 haneli VÖEN', RU: '10-значный VÖEN', AR: 'رقم VÖEN من 10 أرقام', ES: 'VÖEN de 10 dígitos' },
+  hsCodeLabel: { AZ: 'HS Kodu', EN: 'HS Code', TR: 'HS Kodu', RU: 'Код ТН ВЭД (HS)', AR: 'رمز النظام المنسق (HS)', ES: 'Código HS' },
+  phoneAzLabel: { AZ: 'Telefon (+994)', EN: 'Phone (+994)', TR: 'Telefon (+994)', RU: 'Телефон (+994)', AR: 'الهاتف (+994)', ES: 'Teléfono (+994)' },
+  // Dossier modal labels
+  sovereignAuth: { AZ: 'Rəsmi İxrac və Tədarük Portalı', EN: 'Sovereign Trade & Sourcing Authority', TR: 'Resmi İhracat ve Tedarik Portalı', RU: 'Официальный торговый и экспортный портал', AR: 'بوابة التجارة والتصدير الرسمية', ES: 'Autoridad Oficial de Comercio y Abastecimiento' },
+  docRef: { AZ: 'SƏNƏD NÖMRƏSİ', EN: 'DOCUMENT REFERENCE', TR: 'BELGE REFERANSI', RU: 'НОМЕР ДОКУМЕНТА', AR: 'مرجع المستند', ES: 'REFERENCIA DEL DOCUMENTO' },
+  issuedLabel: { AZ: 'Tarix:', EN: 'Issued:', TR: 'Tarih:', RU: 'Дата:', AR: 'تاريخ الإصدار:', ES: 'Emitido:' },
+  buyerOrg: { AZ: 'Alıcı Təşkilat', EN: 'Buyer Organization', TR: 'Alıcı Kuruluş', RU: 'Организация покупателя', AR: 'المؤسسة المشترية', ES: 'Organización compradora' },
+  procOfficer: { AZ: 'Tədarük Məsulu', EN: 'Procurement Officer', TR: 'Satın Alma Yetkilisi', RU: 'Ответственный за закупки', AR: 'مسؤول المشتريات', ES: 'Responsable de compras' },
+  incotermPort: { AZ: 'Incoterms® 2020 və Liman', EN: 'Incoterms® 2020 & Port', TR: 'Incoterms® 2020 ve Liman', RU: 'Incoterms® 2020 и порт', AR: 'Incoterms® 2020 والميناء', ES: 'Incoterms® 2020 y Puerto' },
+  dossierStatus: { AZ: 'Sənəd Statusu', EN: 'Dossier Status', TR: 'Dosya Durumu', RU: 'Статус досье', AR: 'حالة الملف', ES: 'Estado del expediente' },
+  reqCommodities: { AZ: 'Tələb Olunan İxrac Məhsulları və HS Təsnifatı', EN: 'Requested Export Commodities & HS Classification', TR: 'Talep Edilen İhracat Ürünleri ve HS Sınıflandırması', RU: 'Запрошенные экспортные товары и коды HS', AR: 'السلع التصديرية المطلوبة وتصنيف HS', ES: 'Productos solicitados y clasificación HS' },
+  reqExportCerts: { AZ: 'Tələb Olunan İxrac Sertifikatları', EN: 'Required Export Certificates', TR: 'Gerekli İhracat Sertifikaları', RU: 'Требуемые экспортные сертификаты', AR: 'شهادات التصدير المطلوبة', ES: 'Certificados de exportación requeridos' },
+  buyerInstr: { AZ: 'Alıcı Qeydləri və Ödəniş Şərtləri', EN: 'Buyer Instructions & Payment Terms', TR: 'Alıcı Talimatları ve Ödeme Koşulları', RU: 'Примечания покупателя и условия оплаты', AR: 'تعليمات المشتري وشروط الدفع', ES: 'Instrucciones y condiciones de pago' },
+  azProducer: { AZ: 'Azərbaycan İstehsalçısı', EN: 'Azerbaijani Producer', TR: 'Azerbaycan Üreticisi', RU: 'Азербайджанский производитель', AR: 'المنتج الأذربيجاني', ES: 'Productor azerbaiyano' },
+  econRegionShort: { AZ: 'İqtisadi Region', EN: 'Economic Region', TR: 'Ekonomik Bölge', RU: 'Экономический регион', AR: 'المنطقة الاقتصادية', ES: 'Región económica' },
+  readinessScoreLbl: { AZ: 'Hazırlıq Balı', EN: 'Readiness Score', TR: 'Hazırlık Puanı', RU: 'Индекс готовности', AR: 'درجة الجاهزية', ES: 'Índice de preparación' },
+  assignedDesk: { AZ: 'Təyin Edilmiş Masa', EN: 'Assigned Desk', TR: 'Atanan Masa', RU: 'Назначенный отдел', AR: 'المكتب المعيّن', ES: 'Mesa asignada' },
+  exportCommHs: { AZ: 'İxrac Məhsulu və HS Kodu', EN: 'Export Commodity & HS Code', TR: 'İhracat Ürünü ve HS Kodu', RU: 'Экспортный товар и код HS', AR: 'سلعة التصدير ورمز HS', ES: 'Producto de exportación y código HS' },
+  declCapacity: { AZ: 'Bəyan Edilmiş Aylıq Həcm', EN: 'Declared Monthly Capacity', TR: 'Beyan Edilen Aylık Kapasite', RU: 'Заявленная месячная мощность', AR: 'الطاقة الشهرية المعلنة', ES: 'Capacidad mensual declarada' },
+  outsourcedDesk: { AZ: 'İxrac İdarəetmə Masası', EN: 'Outsourced Export Desk', TR: 'Dış İhracat Masası', RU: 'Экспортный офис', AR: 'مكتب التصدير الخارجي', ES: 'Mesa de exportación externa' },
+  fullTurnkey: { AZ: 'Tam İxrac Mandatı', EN: 'Full Turnkey Mandate', TR: 'Tam Anahtar Teslim Yetki', RU: 'Полный мандат под ключ', AR: 'تفويض تصدير شامل', ES: 'Mandato integral llave en mano' },
+  standardListing: { AZ: 'Standart Qeydiyyat', EN: 'Standard Listing', TR: 'Standart Kayıt', RU: 'Стандартная регистрация', AR: 'تسجيل قياسي', ES: 'Registro estándar' },
+  verifiedCerts: { AZ: 'Təsdiqlənmiş Sertifikatlar', EN: 'Verified Certifications', TR: 'Doğrulanmış Sertifikalar', RU: 'Подтвержденные сертификаты', AR: 'الشهادات المعتمدة', ES: 'Certificaciones verificadas' },
+  targetMarketsLbl: { AZ: 'Hədəf İxrac Bazarları', EN: 'Target Export Markets', TR: 'Hedef İhracat Pazarları', RU: 'Целевые экспортные рынки', AR: 'أسواق التصدير المستهدفة', ES: 'Mercados objetivo de exportación' },
+  dossierFootLeft: { AZ: 'AZEXBUY Rəsmi B2B Ticarət Portalı · Milli İxrac Şəbəkəsi', EN: 'AZEXBUY Official B2B Trade Portal · National Export Network', TR: 'AZEXBUY Resmi B2B Ticaret Portalı · Ulusal İhracat Ağı', RU: 'AZEXBUY Официальный B2B торговый портал · Национальная экспортная сеть', AR: 'بوابة AZEXBUY الرسمية للتجارة B2B · شبكة التصدير الوطنية', ES: 'Portal Comercial Oficial B2B AZEXBUY · Red Nacional de Exportación' },
+  dossierFootRight: { AZ: 'Incoterms® 2020 ICC Rəsmi Qaydalarına Uyğundur', EN: 'Incoterms® 2020 ICC Official Rules Compliant', TR: 'Incoterms® 2020 ICC Resmi Kurallarına Uygundur', RU: 'Соответствует официальным правилам ICC Incoterms® 2020', AR: 'متوافق مع قواعد ICC Incoterms® 2020 الرسمية', ES: 'Conforme a las reglas oficiales ICC Incoterms® 2020' },
+  trendLabel: { AZ: 'Populyar:', EN: 'Trending:', TR: 'Popüler:', RU: 'Популярное:', AR: 'الأكثر بحثاً:', ES: 'Tendencias:' },
+  noMatchTitle: { AZ: 'Uyğun nəticə tapılmadı', EN: 'No matching results found', TR: 'Eşleşen sonuç bulunamadı', RU: 'Совпадений не найдено', AR: 'لم يتم العثور على نتائج مطابقة', ES: 'No se encontraron resultados' },
+  noMatchDesc: { AZ: 'Fərqli açar sözlə axtarın və ya birbaşa RFQ göndərin.', EN: 'Try another keyword or submit a direct RFQ.', TR: 'Farklı bir anahtar kelime deneyin veya doğrudan RFQ gönderin.', RU: 'Попробуйте другой запрос или отправьте прямой RFQ.', AR: 'جرّب كلمة مفتاحية أخرى أو أرسل طلب RFQ مباشرة.', ES: 'Pruebe otra palabra clave o envíe una RFQ directa.' },
+};
+
+const INCOTERM_LABELS: Record<string, Record<string, string>> = {
+  EXW: { AZ: 'Zavoddan Təhvil', EN: 'Ex Works', TR: 'İşyerinde Teslim', RU: 'Франко-завод', AR: 'التسليم في المصنع', ES: 'En fábrica' },
+  FCA: { AZ: 'Daşıyıcıya Təhvil', EN: 'Free Carrier', TR: 'Taşıyıcıya Masrafsız', RU: 'Франко-перевозчик', AR: 'التسليم للناقل', ES: 'Franco porteador' },
+  FOB: { AZ: 'Gəmidə Təhvil', EN: 'Free On Board', TR: 'Gemi Bordasında Teslim', RU: 'Франко-борт', AR: 'التسليم على ظهر السفينة', ES: 'Franco a bordo' },
+  CIF: { AZ: 'Xərc, Sığorta və Fraxt', EN: 'Cost, Insurance & Freight', TR: 'Mal Bedeli, Sigorta ve Navlun', RU: 'Стоимость, страхование и фрахт', AR: 'التكلفة والتأمين والشحن', ES: 'Costo, seguro y flete' },
+  CFR: { AZ: 'Xərc və Fraxt', EN: 'Cost & Freight', TR: 'Mal Bedeli ve Navlun', RU: 'Стоимость и фрахт', AR: 'التكلفة والشحن', ES: 'Costo y flete' },
+  CPT: { AZ: 'Daşınma Ödənilmiş', EN: 'Carriage Paid To', TR: 'Taşıma Ödenmiş Olarak', RU: 'Фрахт/перевозка оплачены до', AR: 'النقل مدفوع حتى', ES: 'Transporte pagado hasta' },
+  CIP: { AZ: 'Daşınma və Sığorta Ödənilmiş', EN: 'Carriage & Insurance Paid', TR: 'Taşıma ve Sigorta Ödenmiş', RU: 'Перевозка и страхование оплачены', AR: 'النقل والتأمين مدفوعان حتى', ES: 'Transporte y seguro pagados' },
+  DAP: { AZ: 'Ünvanda Təhvil', EN: 'Delivered at Place', TR: 'Belirlenen Yerde Teslim', RU: 'Поставка в месте назначения', AR: 'التسليم في المكان المحدد', ES: 'Entregada en lugar' },
+  DPU: { AZ: 'Boşaldılmış Təhvil', EN: 'Delivered at Place Unloaded', TR: 'Boşaltılmış Olarak Teslim', RU: 'Поставка на место выгрузки', AR: 'التسليم مع التفريغ', ES: 'Entregada en lugar descargada' },
+  DDP: { AZ: 'Gömrük Ödənilmiş Təhvil', EN: 'Delivered Duty Paid', TR: 'Gümrük Vergileri Ödenmiş Teslim', RU: 'Поставка с оплатой пошлин', AR: 'التسليم خالص الرسوم الجمركية', ES: 'Entregada derechos pagados' },
+};
+
+const CERT_TRANSLATIONS: Record<string, Record<string, string>> = {
+  'aqta fitosanitar sertifikatı': { AZ: 'AQTA Fitosanitar Sertifikatı', EN: 'AQTA Phytosanitary Certificate', TR: 'AQTA Bitki Sağlık Sertifikası', RU: 'Фитосанитарный сертификат AQTA', AR: 'شهادة الصحة النباتية (AQTA)', ES: 'Certificado Fitosanitario AQTA' },
+  'eur.1 mənşə sertifikatı (ct-1)': { AZ: 'EUR.1 Mənşə Sertifikatı (CT-1)', EN: 'EUR.1 / CT-1 Certificate of Origin', TR: 'EUR.1 / CT-1 Menşe Şahadetnamesi', RU: 'Сертификат происхождения EUR.1 (CT-1)', AR: 'شهادة المنشأ EUR.1 (CT-1)', ES: 'Certificado de Origen EUR.1 (CT-1)' },
+  'iso 22000 (qida təhlükəsizliyi)': { AZ: 'ISO 22000 (Qida Təhlükəsizliyi)', EN: 'ISO 22000 (Food Safety)', TR: 'ISO 22000 (Gıda Güvenliği)', RU: 'ISO 22000 (Пищевая безопасность)', AR: 'ISO 22000 (سلامة الغذاء)', ES: 'ISO 22000 (Seguridad Alimentaria)' },
+  'halal sertifikatı': { AZ: 'Halal Sertifikatı', EN: 'Halal Certificate', TR: 'Helal Sertifikası', RU: 'Сертификат Халяль', AR: 'شهادة الحلال', ES: 'Certificado Halal' },
+  'global g.a.p': { AZ: 'Global G.A.P', EN: 'GlobalG.A.P.', TR: 'GlobalG.A.P.', RU: 'GlobalG.A.P.', AR: 'شهادة GlobalG.A.P', ES: 'GlobalG.A.P.' },
+  'brcgs food safety': { AZ: 'BRCGS Qida Təhlükəsizliyi', EN: 'BRCGS Food Safety', TR: 'BRCGS Gıda Güvenliği', RU: 'BRCGS Пищевая безопасность', AR: 'BRCGS لسلامة الغذاء', ES: 'BRCGS Seguridad Alimentaria' },
+  'kosher sertifikatı': { AZ: 'Kosher Sertifikatı', EN: 'Kosher Certificate', TR: 'Koşer Sertifikası', RU: 'Сертификат Кошер', AR: 'شهادة الكوشر', ES: 'Certificado Kosher' },
+  'haccp standartı': { AZ: 'HACCP Standartı', EN: 'HACCP Standard', TR: 'HACCP Standardı', RU: 'Стандарт HACCP', AR: 'معيار HACCP', ES: 'Estándar HACCP' },
+  'organik / eko sertifikat': { AZ: 'Orqanik / Eko Sertifikat', EN: 'Organic / Eco Certificate', TR: 'Organik / Eko Sertifika', RU: 'Органический / Эко сертификат', AR: 'شهادة عضوية / بيئية', ES: 'Certificado Orgánico / Eco' },
+  'aqta qida təhlükəsizliyi qeydiyyatı': { AZ: 'AQTA Qida Təhlükəsizliyi Qeydiyyatı', EN: 'AQTA Food Safety Registration', TR: 'AQTA Gıda Güvenliği Kaydı', RU: 'Регистрация пищевой безопасности AQTA', AR: 'تسجيل سلامة الغذاء AQTA', ES: 'Registro de Seguridad Alimentaria AQTA' },
+  'iso 9001:2015 (keyfiyyət sistemi)': { AZ: 'ISO 9001:2015 (Keyfiyyət Sistemi)', EN: 'ISO 9001:2015 (Quality System)', TR: 'ISO 9001:2015 (Kalite Sistemi)', RU: 'ISO 9001:2015 (Система качества)', AR: 'ISO 9001:2015 (نظام الجودة)', ES: 'ISO 9001:2015 (Sistema de Calidad)' },
+  'iso 22000 / fssc 22000 (qida təhlükəsizliyi)': { AZ: 'ISO 22000 / FSSC 22000 (Qida Təhlükəsizliyi)', EN: 'ISO 22000 / FSSC 22000 (Food Safety)', TR: 'ISO 22000 / FSSC 22000 (Gıda Güvenliği)', RU: 'ISO 22000 / FSSC 22000 (Пищевая безопасность)', AR: 'ISO 22000 / FSSC 22000 (سلامة الغذاء)', ES: 'ISO 22000 / FSSC 22000 (Seguridad Alimentaria)' },
+  'haccp sertifikatı': { AZ: 'HACCP Sertifikatı', EN: 'HACCP Certificate', TR: 'HACCP Sertifikası', RU: 'Сертификат HACCP', AR: 'شهادة HACCP', ES: 'Certificado HACCP' },
+  'global g.a.p sertifikatı': { AZ: 'Global G.A.P Sertifikatı', EN: 'GlobalG.A.P. Certificate', TR: 'GlobalG.A.P. Sertifikası', RU: 'Сертификат GlobalG.A.P.', AR: 'شهادة GlobalG.A.P', ES: 'Certificado GlobalG.A.P.' },
+  'halal standart sertifikatı': { AZ: 'Halal Standart Sertifikatı', EN: 'Halal Standard Certificate', TR: 'Helal Standart Sertifikası', RU: 'Сертификат стандарта Халяль', AR: 'شهادة معيار الحلال', ES: 'Certificado Estándar Halal' },
+  'eko / organic bioloji sertifikat': { AZ: 'Eko / Orqanik Bioloji Sertifikat', EN: 'Eco / Organic Bio Certificate', TR: 'Eko / Organik Biyolojik Sertifika', RU: 'Эко / Органический био-сертификат', AR: 'شهادة عضوية بيولوجية', ES: 'Certificado Biológico Orgánico' },
+  'aqta registration': { AZ: 'AQTA Qeydiyyatı', EN: 'AQTA Registration', TR: 'AQTA Kaydı', RU: 'Регистрация AQTA', AR: 'تسجيل AQTA', ES: 'Registro AQTA' },
+  'ct-1 / eur.1 eligible': { AZ: 'CT-1 / EUR.1 Uyğun', EN: 'CT-1 / EUR.1 Eligible', TR: 'CT-1 / EUR.1 Uygun', RU: 'Право на CT-1 / EUR.1', AR: 'مؤهل لشهادة CT-1 / EUR.1', ES: 'Elegible para CT-1 / EUR.1' },
+  'halal certified': { AZ: 'Halal Sertifikatlı', EN: 'Halal Certified', TR: 'Helal Sertifikalı', RU: 'Сертифицировано Халяль', AR: 'معتمد حلال', ES: 'Certificado Halal' },
+};
+
+const MARKET_TRANSLATIONS: Record<string, Record<string, string>> = {
+  'avropa ittifaqı (ai̇ / eu)': { AZ: 'Avropa İttifaqı (Aİ / EU)', EN: 'European Union (EU)', TR: 'Avrupa Birliği (AB / EU)', RU: 'Европейский Союз (ЕС)', AR: 'الاتحاد الأوروبي (EU)', ES: 'Unión Europea (UE)' },
+  'avropa ittifaqı (ai / eu)': { AZ: 'Avropa İttifaqı (Aİ / EU)', EN: 'European Union (EU)', TR: 'Avrupa Birliği (AB / EU)', RU: 'Европейский Союз (ЕС)', AR: 'الاتحاد الأوروبي (EU)', ES: 'Unión Europea (UE)' },
+  'rusiya federasiyası və mdb ölkələri': { AZ: 'Rusiya Federasiyası və MDB Ölkələri', EN: 'Russia & CIS Countries', TR: 'Rusya ve BDT Ülkeleri', RU: 'Россия и страны СНГ', AR: 'روسيا ودول رابطة الدول المستقلة', ES: 'Rusia y países de la CEI' },
+  'körfəz ölkələri (bəə, səudiyyə ərəbistanı, qətər)': { AZ: 'Körfəz Ölkələri (BƏƏ, Səudiyyə Ərəbistanı, Qətər)', EN: 'GCC / Gulf Countries (UAE, Saudi Arabia, Qatar)', TR: 'Körfez Ülkeleri (BAE, Suudi Arabistan, Katar)', RU: 'Страны Залива (ОАЭ, Саудовская Аравия, Катар)', AR: 'دول الخليج (الإمارات، السعودية، قطر)', ES: 'Países del Golfo (EAU, Arabia Saudí, Catar)' },
+  'türkiyə respublikası və balkanlar': { AZ: 'Türkiyə və Balkanlar', EN: 'Turkey & Balkans', TR: 'Türkiye ve Balkanlar', RU: 'Турция и Балканы', AR: 'تركيا والبلقان', ES: 'Turquía y Balcanes' },
+  'çin xalq respublikası və şərqi asiya': { AZ: 'Çin və Şərqi Asiya', EN: 'China & East Asia', TR: 'Çin ve Doğu Asya', RU: 'Китай и Восточная Азия', AR: 'الصين وشرق آسيا', ES: 'China y Asia Oriental' },
+  'şimali amerika (abş və kanada)': { AZ: 'Şimali Amerika (ABŞ və Kanada)', EN: 'North America (USA & Canada)', TR: 'Kuzey Amerika (ABD ve Kanada)', RU: 'Северная Америка (США и Канада)', AR: 'أمريكا الشمالية (الولايات المتحدة وكندا)', ES: 'Norteamérica (EE. UU. y Canadá)' },
+  'mərkəzi asiya (qazaxıstan, özbəkistan)': { AZ: 'Mərkəzi Asiya (Qazaxıstan, Özbəkistan)', EN: 'Central Asia (Kazakhstan, Uzbekistan)', TR: 'Orta Asya (Kazakistan, Özbekistan)', RU: 'Центральная Азия (Казахстан, Узбекистан)', AR: 'آسيا الوسطى (كازاخستان، أوزبكستان)', ES: 'Asia Central (Kazajistán, Uzbekistán)' },
+  'european union': { AZ: 'Avropa İttifaqı (Aİ)', EN: 'European Union', TR: 'Avrupa Birliği', RU: 'Европейский Союз', AR: 'الاتحاد الأوروبي', ES: 'Unión Europea' },
+  'gcc / middle east': { AZ: 'Körfəz / Yaxın Şərq', EN: 'GCC / Middle East', TR: 'Körfez / Orta Doğu', RU: 'Страны Залива / Ближний Восток', AR: 'دول الخليج / الشرق الأوسط', ES: 'CCG / Oriente Medio' },
+  'cis & central asia': { AZ: 'MDB və Mərkəzi Asiya', EN: 'CIS & Central Asia', TR: 'BDT ve Orta Asya', RU: 'СНГ и Центральная Азия', AR: 'رابطة الدول المستقلة وآسيا الوسطى', ES: 'CEI y Asia Central' },
+  'turkey & mediterranean': { AZ: 'Türkiyə və Aralıq dənizi', EN: 'Turkey & Mediterranean', TR: 'Türkiye ve Akdeniz', RU: 'Турция и Средиземноморье', AR: 'تركيا والبحر المتوسط', ES: 'Turquía y Mediterráneo' },
+  'east & south asia': { AZ: 'Şərqi və Cənubi Asiya', EN: 'East & South Asia', TR: 'Doğu ve Güney Asya', RU: 'Восточная и Южная Азия', AR: 'شرق وجنوب آسيا', ES: 'Asia Oriental y Meridional' },
+  'north america': { AZ: 'Şimali Amerika', EN: 'North America', TR: 'Kuzey Amerika', RU: 'Северная Америка', AR: 'أمريكا الشمالية', ES: 'Norteamérica' },
+};
+
+const localizeCert = (cert: string, locale: string): string => {
+  const k = cert.trim().toLowerCase().replace(/\u0307/g, '');
+  return CERT_TRANSLATIONS[k]?.[locale] || cert;
+};
+
+const localizeMarket = (market: string, locale: string): string => {
+  const k = market.trim().toLowerCase().replace(/\u0307/g, '');
+  return MARKET_TRANSLATIONS[k]?.[locale] || market;
 };
 
 const ml = (key: string, locale: string): string =>
@@ -458,7 +557,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                   <div className={items.length > 1 ? "sm:col-span-5" : "sm:col-span-6"}>
                     <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
-                      {mode === 'catalog' ? 'Commodity / HS Code *' : 'Product Name *'}
+                      {mode === 'catalog' ? ml('commodityHsLabel', locale) : ml('productNameLabel', locale)}
                     </label>
                     {mode === 'catalog' ? (
                     <select
@@ -521,11 +620,11 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                       className="w-full h-9 px-3 text-xs font-semibold bg-white border border-slate-300 rounded text-slate-900 focus:outline-none focus:border-slate-400"
                     >
                       <option value="" disabled>{ml('selectUnit', locale)}</option>
-                      <option value="MT">MT (Metric Tons)</option>
-                      <option value="20ft FCL">20ft FCL</option>
-                      <option value="40ft FCL">40ft FCL</option>
-                      <option value="m²">m² (Slabs/Rugs)</option>
-                      <option value="Units">Units / Lots</option>
+                      <option value="MT">{ml('unitMT', locale)}</option>
+                      <option value="20ft FCL">{ml('unit20FCL', locale)}</option>
+                      <option value="40ft FCL">{ml('unit40FCL', locale)}</option>
+                      <option value="m²">{ml('unitM2', locale)}</option>
+                      <option value="Units">{ml('unitUnits', locale)}</option>
                     </select>
                   </div>
                   {items.length > 1 && (
@@ -559,9 +658,10 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
               >
                 {(rfqCfg?.incoterms && rfqCfg.incoterms.length > 0 ? rfqCfg.incoterms : INCOTERMS_GUIDE.map((ic) => ic.code)).map((code) => {
                   const guide = INCOTERMS_GUIDE.find(g => g.code === code);
+                  const locName = INCOTERM_LABELS[code]?.[locale] || (guide ? guide.name.split('(')[0].trim() : '');
                   return (
                     <option key={code} value={code}>
-                      {code} {guide ? `— ${guide.name.split('(')[0].trim()}` : ''}
+                      {code}{locName ? ` — ${locName}` : ''}
                     </option>
                   );
                 })}
@@ -642,7 +742,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                         checked ? 'fa-square-check text-brandNavy' : 'fa-regular fa-square text-slate-400'
                       }`}
                     ></i>
-                    <span className="truncate">{cert}</span>
+                    <span className="truncate">{localizeCert(cert, locale)}</span>
                   </button>
                 );
               })}
@@ -655,7 +755,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                   className="flex items-center gap-2 p-2 rounded border text-left text-xs font-medium transition-colors cursor-pointer bg-blue-50/80 border-brandNavy text-brandNavy font-semibold"
                 >
                   <i className="fa-solid fa-square-check text-brandNavy"></i>
-                  <span className="truncate">{cert}</span>
+                  <span className="truncate">{localizeCert(cert, locale)}</span>
                 </button>
               ))}
             </div>
@@ -674,7 +774,7 @@ export const RFQBuilderModal: React.FC<RFQModalProps> = ({
                 onClick={handleAddCustomCert}
                 className="h-8 px-3 text-xs font-bold bg-brandNavy text-white rounded cursor-pointer hover:bg-brandNavyDark"
               >
-                + Add
+                {ml('addBtnShort', locale)}
               </button>
             </div>
           </div>
@@ -1025,14 +1125,14 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Tax ID (VÖEN / TIN) *
+                {ml('taxIdLabel', locale)}
               </label>
               <input
                 type="text"
                 required
                 value={voenTin}
                 onChange={(e) => setVoenTin(e.target.value)}
-                placeholder="10-digit VÖEN"
+                placeholder={ml('taxIdPh', locale)}
                 className="w-full h-10 px-3 text-xs bg-white border border-slate-300 rounded text-slate-900 tabular-nums"
               />
             </div>
@@ -1072,7 +1172,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  HS Code
+                  {ml('hsCodeLabel', locale)}
                 </label>
                 <input
                   type="text"
@@ -1126,7 +1226,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
                           active ? 'fa-circle-check text-brandGreen' : 'fa-regular fa-circle text-slate-400'
                         }`}
                       ></i>
-                      <span className="truncate">{c}</span>
+                      <span className="truncate">{localizeCert(c, locale)}</span>
                     </button>
                   );
                 })}
@@ -1153,7 +1253,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
                           active ? 'fa-circle-check text-brandGreen' : 'fa-regular fa-circle text-slate-400'
                         }`}
                       ></i>
-                      <span className="truncate">{c}</span>
+                      <span className="truncate">{localizeCert(c, locale)}</span>
                     </button>
                   );
                 })}
@@ -1204,7 +1304,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
                           active ? 'fa-circle-check text-brandNavy' : 'fa-regular fa-circle text-slate-400'
                         }`}
                       ></i>
-                      <span className="truncate">{m}</span>
+                      <span className="truncate">{localizeMarket(m, locale)}</span>
                     </button>
                   );
                 })}
@@ -1231,7 +1331,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
                           active ? 'fa-circle-check text-brandNavy' : 'fa-regular fa-circle text-slate-400'
                         }`}
                       ></i>
-                      <span className="truncate">{m}</span>
+                      <span className="truncate">{localizeMarket(m, locale)}</span>
                     </button>
                   );
                 })}
@@ -1285,7 +1385,7 @@ export const ProducerOnboardingModal: React.FC<ProducerModalProps> = ({
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Phone (+994)
+                {ml('phoneAzLabel', locale)}
               </label>
               <input
                 type="tel"
@@ -1407,7 +1507,7 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
                 </span>
                 <span className="text-xs text-slate-400">·</span>
                 <span className="text-[11px] font-bold uppercase tracking-widest text-slate-600">
-                  Sovereign Trade & Sourcing Authority
+                  {ml('sovereignAuth', locale)}
                 </span>
               </div>
               <p className="text-xs text-slate-500">
@@ -1416,13 +1516,13 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
             </div>
             <div className="text-right">
               <span className="block text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                DOCUMENT REFERENCE
+                {ml('docRef', locale)}
               </span>
               <span className="text-sm font-semibold text-slate-800 tabular-nums">
                 {rfq ? rfq.id : producerApp?.id}
               </span>
               <span className="block text-[11px] text-slate-500 tabular-nums mt-0.5">
-                Issued: {new Date(rfq?.createdAt || producerApp?.createdAt || '').toLocaleDateString()}
+                {ml('issuedLabel', locale)} {new Date(rfq?.createdAt || producerApp?.createdAt || '').toLocaleDateString()}
               </span>
             </div>
           </div>
@@ -1432,21 +1532,21 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-slate-50 p-4 rounded border border-slate-200 text-xs">
                 <div>
                   <span className="text-[10px] font-bold uppercase text-slate-400 block">
-                    Buyer Organization
+                    {ml('buyerOrg', locale)}
                   </span>
                   <span className="font-bold text-slate-900">{rfq.buyerCompany}</span>
                   <span className="block text-slate-500">{rfq.country}</span>
                 </div>
                 <div>
                   <span className="text-[10px] font-bold uppercase text-slate-400 block">
-                    Procurement Officer
+                    {ml('procOfficer', locale)}
                   </span>
                   <span className="font-bold text-slate-900">{rfq.contactName}</span>
                   <span className="block text-slate-500">{rfq.email}</span>
                 </div>
                 <div>
                   <span className="text-[10px] font-bold uppercase text-slate-400 block">
-                    Incoterms® 2020 & Port
+                    {ml('incotermPort', locale)}
                   </span>
                   <span className="font-bold text-brandNavy">
                     {rfq.incoterm} — {rfq.destinationPort}
@@ -1454,7 +1554,7 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
                 </div>
                 <div>
                   <span className="text-[10px] font-bold uppercase text-slate-400 block">
-                    Dossier Status
+                    {ml('dossierStatus', locale)}
                   </span>
                   <span className="font-bold text-brandGreen">{rfq.status}</span>
                 </div>
@@ -1462,14 +1562,14 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
 
               <div>
                 <h4 className="text-xs font-medium text-slate-600 mb-2">
-                  Requested Export Commodities & HS Classification
+                  {ml('reqCommodities', locale)}
                 </h4>
                 <table className="w-full text-left border-collapse border border-slate-200 text-xs">
                   <thead>
                     <tr className="bg-slate-100 text-slate-600 uppercase text-[10px] font-bold">
                       <th className="p-2.5 border-b border-slate-200">#</th>
                       <th className="p-2.5 border-b border-slate-200">{ml('commodityDesc', locale)}</th>
-                      <th className="p-2.5 border-b border-slate-200">HS Code</th>
+                      <th className="p-2.5 border-b border-slate-200">{ml('hsCodeLabel', locale)}</th>
                       <th className="p-2.5 border-b border-slate-200 text-right">{ml('requestedVolume', locale)}</th>
                     </tr>
                   </thead>
@@ -1497,10 +1597,10 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
                 </div>
                 <div className="p-3.5 border border-slate-200 rounded">
                   <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
-                    Required Export Certificates
+                    {ml('reqExportCerts', locale)}
                   </span>
                   <span className="font-semibold text-slate-800">
-                    {rfq.requiredCertifications.join(' · ')}
+                    {rfq.requiredCertifications.map(c => localizeCert(c, locale)).join(' · ')}
                   </span>
                 </div>
               </div>
@@ -1508,7 +1608,7 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
               {rfq.notes && (
                 <div className="p-3.5 bg-slate-50 border border-slate-200 rounded text-xs">
                   <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
-                    Buyer Instructions & Payment Terms
+                    {ml('buyerInstr', locale)}
                   </span>
                   <p className="text-slate-700">{rfq.notes}</p>
                 </div>
@@ -1521,20 +1621,20 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-emerald-50/60 p-4 rounded border border-emerald-200 text-xs">
                 <div>
                   <span className="text-[10px] font-bold uppercase text-slate-500 block">
-                    Azerbaijani Producer
+                    {ml('azProducer', locale)}
                   </span>
                   <span className="font-bold text-slate-900">{producerApp.companyName}</span>
                   <span className="block text-slate-600 tabular-nums">VÖEN: {producerApp.voenTin}</span>
                 </div>
                 <div>
                   <span className="text-[10px] font-bold uppercase text-slate-500 block">
-                    Economic Region
+                    {ml('econRegionShort', locale)}
                   </span>
                   <span className="font-bold text-slate-900">{producerApp.economicRegion}</span>
                 </div>
                 <div>
                   <span className="text-[10px] font-bold uppercase text-slate-500 block">
-                    Readiness Score
+                    {ml('readinessScoreLbl', locale)}
                   </span>
                   <span className="font-semibold text-emerald-700 tabular-nums">
                     {producerApp.readinessScore} / 100
@@ -1542,7 +1642,7 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
                 </div>
                 <div>
                   <span className="text-[10px] font-bold uppercase text-slate-500 block">
-                    Assigned Desk
+                    {ml('assignedDesk', locale)}
                   </span>
                   <span className="font-bold text-brandNavy">{producerApp.status}</span>
                 </div>
@@ -1551,7 +1651,7 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                 <div className="p-3.5 border border-slate-200 rounded">
                   <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
-                    Export Commodity & HS Code
+                    {ml('exportCommHs', locale)}
                   </span>
                   <span className="font-bold text-slate-900">
                     {producerApp.productName} (HS: {producerApp.hsCode})
@@ -1559,7 +1659,7 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
                 </div>
                 <div className="p-3.5 border border-slate-200 rounded">
                   <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
-                    Declared Monthly Capacity
+                    {ml('declCapacity', locale)}
                   </span>
                   <span className="font-bold text-slate-900 tabular-nums">
                     {producerApp.monthlyCapacity}
@@ -1567,10 +1667,10 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
                 </div>
                 <div className="p-3.5 border border-slate-200 rounded">
                   <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
-                    Outsourced Export Desk
+                    {ml('outsourcedDesk', locale)}
                   </span>
                   <span className="font-bold text-brandGreen">
-                    {producerApp.outsourcedDeskRequested ? 'Full Turnkey Mandate' : 'Standard Listing'}
+                    {producerApp.outsourcedDeskRequested ? ml('fullTurnkey', locale) : ml('standardListing', locale)}
                   </span>
                 </div>
               </div>
@@ -1578,18 +1678,18 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div className="p-3.5 border border-slate-200 rounded">
                   <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
-                    Verified Certifications
+                    {ml('verifiedCerts', locale)}
                   </span>
                   <span className="font-medium text-slate-800">
-                    {producerApp.certifications.join(' · ')}
+                    {producerApp.certifications.map(c => localizeCert(c, locale)).join(' · ')}
                   </span>
                 </div>
                 <div className="p-3.5 border border-slate-200 rounded">
                   <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
-                    Target Export Markets
+                    {ml('targetMarketsLbl', locale)}
                   </span>
                   <span className="font-medium text-slate-800">
-                    {producerApp.targetMarkets.join(' · ')}
+                    {producerApp.targetMarkets.map(m => localizeMarket(m, locale)).join(' · ')}
                   </span>
                 </div>
               </div>
@@ -1597,8 +1697,8 @@ export const PrintableDossierModal: React.FC<DossierPrintModalProps> = ({
           )}
 
           <div className="pt-4 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
-            <span>AZEXBUY Official B2B Trade Portal · National Export Network</span>
-            <span>Incoterms® 2020 ICC Official Rules Compliant</span>
+            <span>{ml('dossierFootLeft', locale)}</span>
+            <span>{ml('dossierFootRight', locale)}</span>
           </div>
         </div>
       </div>
@@ -1668,7 +1768,7 @@ export const GlobalSearchModal: React.FC<SearchModalProps> = ({
         {/* Dynamic Trending Tags from Modals Config */}
         {searchCfg?.trendingTags && searchCfg.trendingTags.length > 0 && !query && (
           <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto text-[11px]">
-            <span className="text-slate-400 font-semibold shrink-0">Trend:</span>
+            <span className="text-slate-400 font-semibold shrink-0">{ml('trendLabel', locale)}</span>
             {searchCfg.trendingTags.map((t, idx) => (
               <button
                 key={idx}
@@ -1686,10 +1786,10 @@ export const GlobalSearchModal: React.FC<SearchModalProps> = ({
           {filteredProducts.length === 0 && (
             <div className="p-8 text-center text-slate-500">
               <p className="text-sm font-bold text-slate-800">
-                {searchCfg?.emptyStateTitle?.[locale] || 'Uyğun nəticə tapılmadı'}
+                {searchCfg?.emptyStateTitle?.[locale] || ml('noMatchTitle', locale)}
               </p>
               <p className="text-xs text-slate-400 mt-1">
-                {searchCfg?.emptyStateDesc?.[locale] || 'Fərqli açar sözlə axtarın və ya birbaşa RFQ göndərin.'}
+                {searchCfg?.emptyStateDesc?.[locale] || ml('noMatchDesc', locale)}
               </p>
             </div>
           )}
@@ -1739,11 +1839,6 @@ export const GlobalSearchModal: React.FC<SearchModalProps> = ({
               </button>
             </div>
           ))}
-          {filteredProducts.length === 0 && (
-            <div className="p-8 text-center text-xs text-slate-500">
-              No matching HS codes or commodities found. Try searching for "Hazelnut", "080222", "Marble", or "Steel".
-            </div>
-          )}
         </div>
       </div>
     </div>

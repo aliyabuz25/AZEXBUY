@@ -1,6 +1,23 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { WORLD_COUNTRIES, Country } from '../data/countries';
 
+const COUNTRY_SEARCH_PH: Record<string, string> = {
+  AZ: 'Ölkə adı və ya kodu axtarın (məs. Almaniya, DE)...',
+  EN: 'Search country or code (e.g. Germany, DE)...',
+  TR: 'Ülke adı veya kodu arayın (ör. Almanya, DE)...',
+  RU: 'Поиск страны или кода (напр. Germany, DE)...',
+  AR: 'ابحث عن الدولة أو الرمز (مثل Germany، DE)...',
+  ES: 'Buscar país o código (ej. Germany, DE)...',
+};
+const COUNTRY_NO_MATCH: Record<string, string> = {
+  AZ: 'Uyğun ölkə tapılmadı:',
+  EN: 'No countries match',
+  TR: 'Eşleşen ülke bulunamadı:',
+  RU: 'Страна не найдена:',
+  AR: 'لا توجد دولة مطابقة:',
+  ES: 'No se encontraron países:',
+};
+
 export const CircleFlag: React.FC<{ code: string; name?: string; className?: string }> = ({
   code,
   name,
@@ -47,6 +64,7 @@ export const CountrySelect: React.FC<CountrySelectProps> = ({
   placeholder = 'Select Destination Country...',
   className = '',
 }) => {
+  const locale = (typeof document !== 'undefined' && document.documentElement.lang ? document.documentElement.lang.toUpperCase() : 'AZ');
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -166,7 +184,7 @@ export const CountrySelect: React.FC<CountrySelectProps> = ({
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search country or code (e.g. Germany, DE)..."
+                placeholder={COUNTRY_SEARCH_PH[locale] || COUNTRY_SEARCH_PH.EN}
                 className="w-full h-8 pl-8 pr-7 text-xs bg-white border border-slate-200 rounded text-slate-900 focus:outline-none focus:border-slate-400 placeholder:text-slate-400"
               />
               {search && (
@@ -185,7 +203,7 @@ export const CountrySelect: React.FC<CountrySelectProps> = ({
           <div className="overflow-y-auto flex-1 divide-y divide-slate-50">
             {filteredCountries.length === 0 ? (
               <div className="p-4 text-center text-xs text-slate-400">
-                No countries match "{search}"
+                {COUNTRY_NO_MATCH[locale] || COUNTRY_NO_MATCH.EN} "{search}"
               </div>
             ) : (
               filteredCountries.map((c) => {

@@ -20,7 +20,9 @@ const LABEL: Record<string, Record<Locale, string>> = {
   email:           { AZ: 'E-poçt',                         EN: 'Email',                        TR: 'E-posta',                   RU: 'Эл. почта',                     AR: 'البريد الإلكتروني',       ES: 'Correo electrónico' },
   phone:           { AZ: 'Telefon',                        EN: 'Phone',                        TR: 'Telefon',                   RU: 'Телефон',                       AR: 'الهاتف',                  ES: 'Teléfono' },
   details:         { AZ: 'Müraciətin təfərrüatları',       EN: 'Application Details',          TR: 'Başvurunun ayrıntıları',    RU: 'Детали заявки',                 AR: 'تفاصيل الطلب',            ES: 'Detalles de la solicitud' },
-  services:        { AZ: 'Müraciət edilən xidmət',         EN: 'Requested Service',            TR: 'Başvurulan Hizmet',         RU: 'Выбранная услуga',              AR: 'الخدمة المطلوبة',         ES: 'Servicio solicitado' },
+  services:        { AZ: 'Müraciət edilən xidmət',         EN: 'Requested Service',            TR: 'Başvurulan Hizmet',         RU: 'Выбранная услуга',              AR: 'الخدمة المطلوبة',         ES: 'Servicio solicitado' },
+  selectCountry:   { AZ: 'Ölkə seçin...',                  EN: 'Select Country...',            TR: 'Ülke seçin...',             RU: 'Выберите страну...',            AR: 'اختر الدولة...',           ES: 'Seleccionar país...' },
+  scopeItemsTitle: { AZ: 'Xidmət Bəndləri (çoxlu seçim)',  EN: 'Service Scope Items (multiple select)', TR: 'Hizmet Kapsamı (çoklu seçim)', RU: 'Пункты услуги (множественный выбор)', AR: 'بنود الخدمة (اختيار متعدد)', ES: 'Elementos del servicio (selección múltiple)' },
   selectedBadge:   { AZ: 'Seçildi',                        EN: 'Selected',                     TR: 'Seçildi',                   RU: 'Выбрано',                       AR: 'تم الاختيار',             ES: 'Seleccionado' },
   submit:          { AZ: 'Müraciəti göndər',               EN: 'Submit Application',           TR: 'Başvuruyu Gönder',          RU: 'Отправить заявку',              AR: 'إرسال الطلب',             ES: 'Enviar solicitud' },
   cancel:          { AZ: 'Ləğv et',                        EN: 'Cancel',                       TR: 'İptal',                     RU: 'Отмена',                        AR: 'إلغاء',                   ES: 'Cancelar' },
@@ -195,7 +197,7 @@ export const ServiceApplicationModal: React.FC<ServiceApplicationModalProps> = (
                     value={country}
                     onChange={setCountry}
                     required
-                    placeholder="Select Country..."
+                    placeholder={t('selectCountry', locale)}
                   />
                 </div>
                 <div>
@@ -274,13 +276,7 @@ export const ServiceApplicationModal: React.FC<ServiceApplicationModalProps> = (
                       <div className="mt-3">
                         <div className="flex items-center justify-between mb-1.5">
                           <span className="text-[11px] font-semibold text-slate-600">
-                            {locale === 'AZ'
-                              ? 'Xidmət Bəndləri (çoxlu seçim)'
-                              : locale === 'TR'
-                              ? 'Hizmet Kapsamı (çoklu seçim)'
-                              : locale === 'RU'
-                              ? 'Пункты услуги (множественный выбор)'
-                              : 'Service Scope Items (multiple select)'}
+                            {t('scopeItemsTitle', locale)}
                           </span>
                           {selectedItems.length > 0 && (
                             <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
