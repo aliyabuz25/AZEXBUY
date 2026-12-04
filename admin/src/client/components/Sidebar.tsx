@@ -395,7 +395,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 A
               </div>
               <span className="text-xs font-bold text-slate-900 truncate tracking-tight">
-                {siteName || 'AZEXBUY Admin'}
+                SysAdmin
               </span>
             </div>
             <button
@@ -413,7 +413,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 A
               </div>
               <span className="text-xs font-bold text-slate-900 truncate tracking-tight">
-                {siteName || 'AZEXBUY Admin'}
+                SysAdmin
               </span>
             </div>
             <button

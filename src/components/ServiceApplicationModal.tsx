@@ -248,10 +248,12 @@ export const ServiceApplicationModal: React.FC<ServiceApplicationModalProps> = (
                         ? (activeService as any).items
                         : Array.isArray((matchedPillar as any)?.items) && (matchedPillar as any).items.length > 0
                         ? (matchedPillar as any).items
-                        : Array.isArray((activeService as any).scope?.[locale])
+                        : Array.isArray((activeService as any).scope?.[locale]) && (activeService as any).scope[locale].length > 0
                         ? (activeService as any).scope[locale]
-                        : Array.isArray((activeService as any).scope?.AZ)
+                        : Array.isArray((activeService as any).scope?.AZ) && (activeService as any).scope.AZ.length > 0
                         ? (activeService as any).scope.AZ
+                        : Array.isArray((activeService as any).scope?.EN) && (activeService as any).scope.EN.length > 0
+                        ? (activeService as any).scope.EN
                         : [];
                     const itemLabels: string[] = Array.from(
                       new Set([

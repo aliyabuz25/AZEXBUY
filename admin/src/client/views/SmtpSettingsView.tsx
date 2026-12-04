@@ -309,8 +309,8 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
         if (Array.isArray(savedList) && savedList.length > 0) {
           setAccounts(savedList);
         }
-        if (!testTo && d.notify_email) {
-          setTestTo(d.notify_email);
+        if (d.notify_email) {
+          setTestTo(prev => prev || d.notify_email);
         }
       }
     } catch (err: any) {
@@ -319,7 +319,7 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
     } finally {
       setLoading(false);
     }
-  }, [authH, testTo]);
+  }, [authH]);
 
   const fetchEmailLogs = useCallback(async () => {
     setLoadingLogs(true);
@@ -433,37 +433,48 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
     }
   };
 
+  const persistAccountsNow = async (nextList: Array<{ key: string; email: string; title: string }>, nextRoutes: Record<string, any>) => {
+    try {
+      await fetch('/api/smtp-settings', {
+        method: 'POST',
+        headers: authH(),
+        body: JSON.stringify({
+          ...form,
+          email_routes: { ...nextRoutes, __accounts: { items: nextList } },
+        }),
+      });
+    } catch {
+      // silent fallback; user can still click Save
+    }
+  };
+
   const handleAddAccount = () => {
     const emailClean = newAccEmail.trim().toLowerCase();
     if (!emailClean || !emailClean.includes('@')) return;
     const titleClean = newAccTitle.trim() || emailClean.split('@')[0];
     const key = `custom_${Date.now()}`;
     const nextList = [...accounts, { key, email: emailClean, title: titleClean }];
+    const nextRoutes: Record<string, any> = { ...(form.email_routes || {}), __accounts: { items: nextList } };
+    if (newAccPass.trim()) {
+      nextRoutes[emailClean] = { ...(nextRoutes[emailClean] || {}), password: newAccPass.trim() };
+    }
     setAccounts(nextList);
-    setForm(f => {
-      const routes: Record<string, any> = { ...(f.email_routes || {}) };
-      routes.__accounts = { items: nextList };
-      if (newAccPass.trim()) {
-        routes[emailClean] = { ...(routes[emailClean] || {}), password: newAccPass.trim() };
-      }
-      return { ...f, email_routes: routes };
-    });
+    setForm(f => ({ ...f, email_routes: nextRoutes }));
     setNewAccTitle('');
     setNewAccEmail('');
     setNewAccPass('');
     setShowAddEmail(false);
+    persistAccountsNow(nextList, nextRoutes);
   };
 
   const handleRemoveAccount = (accKey: string, accEmail: string) => {
     const nextList = accounts.filter(a => a.key !== accKey);
+    const nextRoutes: Record<string, any> = { ...(form.email_routes || {}), __accounts: { items: nextList } };
+    delete nextRoutes[accEmail.toLowerCase().trim()];
     setAccounts(nextList);
-    setForm(f => {
-      const routes: Record<string, any> = { ...(f.email_routes || {}) };
-      routes.__accounts = { items: nextList };
-      delete routes[accEmail.toLowerCase().trim()];
-      return { ...f, email_routes: routes };
-    });
+    setForm(f => ({ ...f, email_routes: nextRoutes }));
     if (expandedAcc === accKey) setExpandedAcc(null);
+    persistAccountsNow(nextList, nextRoutes);
   };
 
   const updateAccountEmail = (accKey: string, oldEmail: string, newEmail: string) => {

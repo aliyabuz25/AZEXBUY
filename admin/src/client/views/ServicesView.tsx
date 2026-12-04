@@ -106,9 +106,17 @@ const ScopeEditor: React.FC<{ value: string[]; onChange: (v: string[]) => void }
       </div>
       <div className="space-y-1">
         {value.map((item, i) => (
-          <div key={i} className="flex items-center gap-1 text-xs text-slate-700 bg-slate-50 px-2 py-1 rounded">
-            <span className="flex-1">{item}</span>
-            <button type="button" onClick={() => onChange(value.filter((_, idx) => idx !== i))} className="text-red-400 hover:text-red-600 ml-1 font-bold">×</button>
+          <div key={i} className="flex items-center gap-1 text-xs text-slate-700 bg-slate-50 px-1.5 py-1 rounded">
+            <input
+              value={item}
+              onChange={e => {
+                const next = [...value];
+                next[i] = e.target.value;
+                onChange(next);
+              }}
+              className="flex-1 bg-white border border-slate-200 rounded px-2 py-0.5 text-xs text-slate-800 focus:outline-none focus:border-[#0f3156]"
+            />
+            <button type="button" onClick={() => onChange(value.filter((_, idx) => idx !== i))} className="text-red-400 hover:text-red-600 px-1 font-bold cursor-pointer">×</button>
           </div>
         ))}
       </div>
@@ -648,8 +656,69 @@ export const ServicesView: React.FC<ServicesViewProps> = () => {
                                 </div>
                               </div>
                               <div>
-                                <div className="text-[10px] font-bold text-slate-500 uppercase mb-2">Kapsam / Scope</div>
-                                <div className="grid grid-cols-1 gap-2">
+                                <div className="flex items-center justify-between mb-2">
+                                  <div className="text-[10px] font-bold text-slate-500 uppercase">Kapsam / Scope (6 Dil)</div>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const KNOWN_SCOPE: Record<string, Record<string, string>> = {
+                                        'ilkin qiymətləndirmə': {
+                                          EN: 'Initial Assessment',
+                                          TR: 'Ön Değerlendirme',
+                                          RU: 'Первичная оценка',
+                                          AR: 'التقييم الأولي',
+                                          ES: 'Evaluación inicial',
+                                        },
+                                        'beynəlxalq alıcıların axtarışı': {
+                                          EN: 'International Buyer Sourcing',
+                                          TR: 'Uluslararası Alıcı Araştırması',
+                                          RU: 'Поиск международных покупателей',
+                                          AR: 'البحث عن مشترين دوليين',
+                                          ES: 'Búsqueda de compradores internacionales',
+                                        },
+                                        'bazar və tarif araşdırması': {
+                                          EN: 'Market & Tariff Research',
+                                          TR: 'Pazar ve Tarife Araştırması',
+                                          RU: 'Исследование рынка и тарифов',
+                                          AR: 'أبحاث السوق والتعريفات الجمركية',
+                                          ES: 'Investigación de mercados y aranceles',
+                                        },
+                                        'incoterms® 2020 dəstəyi': {
+                                          EN: 'Incoterms® 2020 Support',
+                                          TR: 'Incoterms® 2020 Desteği',
+                                          RU: 'Поддержка Incoterms® 2020',
+                                          AR: 'دعم شروط Incoterms® 2020',
+                                          ES: 'Soporte Incoterms® 2020',
+                                        },
+                                        'çatdırılma koordinasiyası': {
+                                          EN: 'Delivery Coordination',
+                                          TR: 'Teslimat Koordinasyonu',
+                                          RU: 'Координация доставки',
+                                          AR: 'تنسيق التسليم والشحن',
+                                          ES: 'Coordinación de entregas',
+                                        },
+                                      };
+                                      const azItems: string[] = editData.scope?.AZ || [];
+                                      if (azItems.length === 0) return;
+                                      setEditData((p: any) => {
+                                        const nextScope = { ...(p.scope || {}) };
+                                        (['EN', 'TR', 'RU', 'AR', 'ES'] as const).forEach(targetLang => {
+                                          const existing: string[] = Array.isArray(nextScope[targetLang]) ? [...nextScope[targetLang]] : [];
+                                          nextScope[targetLang] = azItems.map((azText, idx) => {
+                                            if (existing[idx]?.trim()) return existing[idx];
+                                            const hit = KNOWN_SCOPE[azText.trim().toLowerCase()];
+                                            return hit?.[targetLang] || azText;
+                                          });
+                                        });
+                                        return { ...p, scope: nextScope };
+                                      });
+                                    }}
+                                    className="px-2.5 py-1 text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded cursor-pointer transition-colors"
+                                  >
+                                    AZ → Digər Dillərə Doldur
+                                  </button>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                   {LANGS.map(lang => (
                                     <Field key={lang} label={LANG_LABELS[lang]}>
                                       <ScopeEditor value={editData.scope?.[lang] || []} onChange={v => setEditData((p: any) => ({ ...p, scope: { ...p.scope, [lang]: v } }))} />
