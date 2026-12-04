@@ -2,9 +2,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Mail, Save, CheckCircle, XCircle, RefreshCw, Eye, EyeOff,
   Send, Server, Shield, ChevronDown, ChevronUp, AlertCircle, Clock,
-  FileText, Check, HelpCircle
+  FileText, Check, HelpCircle, Code2, RotateCcw
 } from 'lucide-react';
 import { UiLanguage } from '../types';
+import { BBCodeEditor, bbcodeToHtml } from '../components/BBCodeEditor';
 
 interface SmtpSettingsViewProps { uiLang: UiLanguage; }
 
@@ -106,7 +107,74 @@ const DEPARTMENTS = [
   { key: 'ahmed_email', email: 'ahmed@azexbuy.com', title: 'Ahmed (Əməliyyatlar)' },
 ];
 
+const TEMPLATE_META: Record<string, { title: string; routeField: keyof SmtpForm; vars: string[]; sample: Record<string, string> }> = {
+  rfq: {
+    title: 'Alıcı RFQ',
+    routeField: 'rfq_email',
+    vars: ['id', 'buyerCompany', 'country', 'contactName', 'email', 'incoterm', 'destinationPort', 'items', 'notes'],
+    sample: {
+      id: 'RFQ-2026-1042',
+      buyerCompany: 'Nordic Trade GmbH',
+      country: 'Germany',
+      contactName: 'Markus Weber',
+      email: 'm.weber@nordictrade.de',
+      incoterm: 'FOB',
+      destinationPort: 'Hamburg Port',
+      items: '• Pomegranate Concentrate — 20 MT (HS: 200989)\n• Hazelnut Kernels — 15 MT (HS: 080222)',
+      notes: 'Need SGS quality certificate before loading.',
+    },
+  },
+  producer: {
+    title: 'İstehsalçı Qeydiyyatı',
+    routeField: 'producer_email',
+    vars: ['id', 'companyName', 'voenTin', 'contactPerson', 'email', 'productName', 'hsCode', 'monthlyCapacity', 'certs', 'markets', 'outsourcedDesk'],
+    sample: {
+      id: 'PRD-2026-0815',
+      companyName: 'Ganja Agro Export MMC',
+      voenTin: '1405928311',
+      contactPerson: 'Elvin Məmmədov',
+      email: 'export@ganjaagro.az',
+      productName: 'Fresh Pomegranates',
+      hsCode: '081090',
+      monthlyCapacity: '60 Metric Tons',
+      certs: 'ISO 22000, GlobalG.A.P',
+      markets: 'EU, Gulf Countries',
+      outsourcedDesk: 'Bəli',
+    },
+  },
+  service: {
+    title: 'Xidmət Müraciəti',
+    routeField: 'export_email',
+    vars: ['id', 'fullName', 'company', 'country', 'email', 'phone', 'services', 'details'],
+    sample: {
+      id: 'SVC-2026-0309',
+      fullName: 'Leyla Həsənova',
+      company: 'Caspian Foods LLC',
+      country: 'Azerbaijan',
+      email: 'leyla@caspianfoods.az',
+      phone: '+994 50 321 44 55',
+      services: 'Export Readiness Audit, Global Buyer Matching',
+      details: 'Looking to enter UAE and Saudi retail chains in Q2.',
+    },
+  },
+  contact: {
+    title: 'Əlaqə Formu',
+    routeField: 'contact_email',
+    vars: ['id', 'fullName', 'organization', 'email', 'inquiryType', 'targetRecipient', 'message'],
+    sample: {
+      id: 'CNT-2026-0512',
+      fullName: 'David Miller',
+      organization: 'EuroFood Partners',
+      email: 'd.miller@eurofood.eu',
+      inquiryType: 'Buyer Sourcing Inquiry',
+      targetRecipient: 'info@azexbuy.com',
+      message: 'Please connect us with verified Azerbaijani tomato paste producers.',
+    },
+  },
+};
+
 export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
+  const [activeSubTab, setActiveSubTab] = useState<'smtp' | 'templates'>('smtp');
   const [form, setForm] = useState<SmtpForm>({ ...EMPTY_FORM });
   const [hasStoredPassword, setHasStoredPassword] = useState(false);
   const [showPw, setShowPw] = useState(false);
@@ -122,6 +190,14 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
   const [loading, setLoading] = useState(true);
   const [logs, setLogs] = useState<EmailLog[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
+
+  // Mail Template Editor state
+  const [templates, setTemplates] = useState<Record<string, { label: string; subject: string; body: string }>>({});
+  const [defaultTemplates, setDefaultTemplates] = useState<Record<string, { label: string; subject: string; body: string }>>({});
+  const [activeTemplateKey, setActiveTemplateKey] = useState<'rfq' | 'producer' | 'service' | 'contact'>('rfq');
+  const [savingTemplates, setSavingTemplates] = useState(false);
+  const [templateMsg, setTemplateMsg] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [testingTemplate, setTestingTemplate] = useState(false);
 
   // Per-account customization accordion
   const [expandedAcc, setExpandedAcc] = useState<string | null>(null);
@@ -205,10 +281,102 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
     }
   }, [authH]);
 
+  const fetchTemplates = useCallback(async () => {
+    try {
+      const res = await fetch('/api/email-templates', { headers: authH() });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.templates) setTemplates(data.templates);
+        if (data?.defaults) setDefaultTemplates(data.defaults);
+      }
+    } catch (e) {
+      console.error('[Email Templates Load Error]:', e);
+    }
+  }, [authH]);
+
   useEffect(() => {
     fetchSettings();
     fetchEmailLogs();
-  }, [fetchSettings, fetchEmailLogs]);
+    fetchTemplates();
+  }, [fetchSettings, fetchEmailLogs, fetchTemplates]);
+
+  const handleSaveTemplates = async () => {
+    setSavingTemplates(true);
+    setTemplateMsg(null);
+    try {
+      const res = await fetch('/api/email-templates', {
+        method: 'PUT',
+        headers: authH(),
+        body: JSON.stringify({ templates }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        if (data.templates) setTemplates(data.templates);
+        setTemplateMsg({ ok: true, msg: 'Mail şablonları uğurla yadda saxlanıldı!' });
+        setTimeout(() => setTemplateMsg(null), 4000);
+      } else {
+        throw new Error(data.error || 'Şablonlar saxlanılmadı');
+      }
+    } catch (err: any) {
+      setTemplateMsg({ ok: false, msg: err?.message || 'Server xətası' });
+    } finally {
+      setSavingTemplates(false);
+    }
+  };
+
+  const handleResetTemplate = () => {
+    const def = defaultTemplates[activeTemplateKey];
+    if (!def) return;
+    setTemplates(prev => ({
+      ...prev,
+      [activeTemplateKey]: { ...def },
+    }));
+    setTemplateMsg({ ok: true, msg: `"${def.label}" standart şablona qaytarıldı (Yadda saxlamağı unutmayın).` });
+  };
+
+  const handleTestTemplate = async () => {
+    const destination = (testTo || form.notify_email || form.user || '').trim();
+    if (!destination) {
+      setTemplateMsg({ ok: false, msg: 'Test e-poçtu göndərmək üçün SMTP Ayarlarında bildiriş ünvanını daxil edin.' });
+      return;
+    }
+    setTestingTemplate(true);
+    setTemplateMsg(null);
+    try {
+      // Save templates first so server renders latest edits
+      await fetch('/api/email-templates', {
+        method: 'PUT',
+        headers: authH(),
+        body: JSON.stringify({ templates }),
+      });
+      const res = await fetch('/api/smtp-test', {
+        method: 'POST',
+        headers: authH(),
+        body: JSON.stringify({
+          host: form.host,
+          port: form.port,
+          secure: form.secure,
+          user: form.user,
+          password: form.password,
+          from_name: form.from_name,
+          from_email: form.from_email || form.user,
+          to: destination,
+          templateKey: activeTemplateKey,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setTemplateMsg({ ok: true, msg: `Test şablonu göndərildi: ${destination}` });
+        fetchEmailLogs();
+      } else {
+        setTemplateMsg({ ok: false, msg: data.error || 'Test göndərilə bilmədi' });
+      }
+    } catch (err: any) {
+      setTemplateMsg({ ok: false, msg: err?.message || 'Şəbəkə xətası' });
+    } finally {
+      setTestingTemplate(false);
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -391,8 +559,209 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
         </div>
       </div>
 
+      {/* Sub-tab Switcher */}
+      <div className="bg-white border-b border-slate-200 px-6 flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('smtp')}
+          className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
+            activeSubTab === 'smtp'
+              ? 'border-[#0f3156] text-[#0f3156]'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <Server className="w-3.5 h-3.5" />
+          <span>SMTP Ayarları &amp; Form Yönləndirmə</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('templates')}
+          className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
+            activeSubTab === 'templates'
+              ? 'border-[#0f3156] text-[#0f3156]'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <Code2 className="w-3.5 h-3.5" />
+          <span>Mail Template Editor (BBCode)</span>
+        </button>
+      </div>
+
       {/* Main scrollable content */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 max-w-6xl mx-auto w-full">
+
+      {activeSubTab === 'templates' ? (() => {
+        const meta = TEMPLATE_META[activeTemplateKey];
+        const curTpl = templates[activeTemplateKey] || defaultTemplates[activeTemplateKey] || { label: meta.title, subject: '', body: '' };
+        const routeEmail = String(form[meta.routeField] || form.notify_email || 'info@azexbuy.com');
+
+        const renderPreviewText = (str: string) =>
+          str.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => meta.sample[k] || '—');
+
+        const insertPlaceholder = (v: string) => {
+          const token = `{{${v}}}`;
+          setTemplates(prev => ({
+            ...prev,
+            [activeTemplateKey]: {
+              ...curTpl,
+              body: curTpl.body ? `${curTpl.body}\n${token}` : token,
+            },
+          }));
+        };
+
+        return (
+          <div className="space-y-5">
+            {/* Template Selector Pills */}
+            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {(['rfq', 'producer', 'service', 'contact'] as const).map(key => {
+                  const m = TEMPLATE_META[key];
+                  const active = activeTemplateKey === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => { setActiveTemplateKey(key); setTemplateMsg(null); }}
+                      className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
+                        active
+                          ? 'bg-[#0f3156] text-white border-[#0f3156] shadow-xs'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {m.title}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="text-[11px] text-slate-500 flex items-center gap-1.5 font-mono bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg">
+                <span>Göndəriləcək Ünvan:</span>
+                <strong className="text-[#0f3156]">{routeEmail}</strong>
+              </div>
+            </div>
+
+            {templateMsg && (
+              <div className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 border ${
+                templateMsg.ok
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-rose-50 text-rose-700 border-rose-200'
+              }`}>
+                {templateMsg.ok ? <CheckCircle className="w-4 h-4 shrink-0" /> : <XCircle className="w-4 h-4 shrink-0" />}
+                <span>{templateMsg.msg}</span>
+              </div>
+            )}
+
+            {/* Subject + Placeholder Chips */}
+            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1 font-mono">
+                  E-poçt Mövzusu (Subject)
+                </label>
+                <input
+                  type="text"
+                  value={curTpl.subject}
+                  onChange={e => setTemplates(prev => ({
+                    ...prev,
+                    [activeTemplateKey]: { ...curTpl, subject: e.target.value },
+                  }))}
+                  className="w-full h-9 text-xs bg-slate-50 border border-slate-200 px-3 rounded-lg text-slate-900 font-medium focus:outline-none focus:border-[#0f3156] focus:bg-white"
+                />
+              </div>
+
+              <div>
+                <div className="text-[11px] font-bold text-slate-500 uppercase mb-1.5 font-mono">
+                  Dinamik Dəyişənlər (Əlavə etmək üçün klikləyin)
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {meta.vars.map(v => (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => insertPlaceholder(v)}
+                      className="px-2.5 py-1 text-[11px] font-mono font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-md cursor-pointer transition-colors"
+                    >
+                      {`+ {{${v}}}`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Editor + Live Preview Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {/* BBCode Editor */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800">BBCode Şablon Redaktoru</span>
+                  <button
+                    type="button"
+                    onClick={handleResetTemplate}
+                    className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" /> Standarta Sıfırla
+                  </button>
+                </div>
+                <BBCodeEditor
+                  value={curTpl.body}
+                  onChange={val => setTemplates(prev => ({
+                    ...prev,
+                    [activeTemplateKey]: { ...curTpl, body: val },
+                  }))}
+                  rows={14}
+                />
+              </div>
+
+              {/* Live Minimal Email Preview */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-2.5 flex flex-col">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800">Canlı E-poçt Önizləməsi</span>
+                  <span className="text-[10px] font-mono text-slate-400">Nümunə məlumatlarla</span>
+                </div>
+                <div className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700">
+                  <span className="font-bold text-slate-500">Mövzu: </span>
+                  <span className="font-semibold text-slate-900">{renderPreviewText(curTpl.subject)}</span>
+                </div>
+                <div className="flex-1 bg-slate-100/80 border border-slate-200 rounded-lg p-4 overflow-y-auto max-h-[420px]">
+                  <div className="bg-white border border-slate-200 rounded-lg p-5 max-w-lg mx-auto text-sm text-slate-800 shadow-2xs">
+                    <div className="text-[10px] font-bold tracking-widest text-emerald-600 uppercase mb-2.5">AZEXBUY</div>
+                    <div
+                      className="text-xs leading-relaxed"
+                      dangerouslySetInnerHTML={{ __html: bbcodeToHtml(renderPreviewText(curTpl.body)) }}
+                    />
+                    <div className="mt-5 pt-3 border-t border-slate-200 text-[11px] text-slate-400">
+                      AZEXBUY Admin Panel: azexbuy.com/octo-admin
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Action Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-8">
+              <button
+                type="button"
+                onClick={handleTestTemplate}
+                disabled={testingTemplate}
+                className="h-10 px-5 flex items-center gap-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl disabled:opacity-50 cursor-pointer shadow-xs transition-colors"
+              >
+                {testingTemplate ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                <span>Bu Şablonla Test E-poçtu Göndər</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSaveTemplates}
+                disabled={savingTemplates}
+                className="h-10 px-7 flex items-center gap-2 text-xs font-bold bg-[#0f3156] hover:bg-[#1a4a7a] text-white rounded-xl disabled:opacity-50 cursor-pointer shadow-sm transition-colors"
+              >
+                {savingTemplates ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                <span>Mail Şablonlarını Yadda Saxla</span>
+              </button>
+            </div>
+          </div>
+        );
+      })() : (
+        <>
 
         {/* Master ON/OFF Switch */}
         <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-center justify-between shadow-xs">
@@ -858,6 +1227,8 @@ export const SmtpSettingsView: React.FC<SmtpSettingsViewProps> = () => {
           </button>
         </div>
 
+        </>
+      )}
       </div>
     </div>
   );

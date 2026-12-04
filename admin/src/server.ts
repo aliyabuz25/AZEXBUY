@@ -86,6 +86,7 @@ app.use((req: Request, res: Response, next: any) => {
       req.path.startsWith('/api/azexbuy/strings') ||
       req.path.startsWith('/api/azexbuy/articles') ||
       req.path.startsWith('/api/articles') ||
+      req.path.startsWith('/api/email-templates') ||
       req.path.startsWith('/api/backup'));
 
   if (!isAuthAdminWrite) {
@@ -2377,7 +2378,7 @@ app.post('/api/azexbuy/rfqs', async (req: Request, res: Response) => {
   await azDel('azexbuy:rfqs');
   res.json({ success: true, id: d.id });
   // Send email notification (non-blocking)
-  const itemsList = (d.items || []).map((it: any) => `<li><b>${it.productName}</b> — ${it.quantity} ${it.unit} (HS: ${it.hsCode || '—'})</li>`).join('');
+  const itemsList = (d.items || []).map((it: any) => `• ${it.productName} — ${it.quantity} ${it.unit} (HS: ${it.hsCode || '—'})`).join('\n') || '—';
   let modalRfqRecipient: string | undefined;
   try {
     const cRow = azexbuyDb.prepare("SELECT value FROM azexbuy_kv WHERE key = 'content'").get() as any;
@@ -2386,23 +2387,21 @@ app.post('/api/azexbuy/rfqs', async (req: Request, res: Response) => {
       modalRfqRecipient = c.modalsConfig?.rfqModal?.notificationEmail || c.modals?.rfqModal?.notificationEmail;
     }
   } catch {}
-  const rfqTargetEmail = modalRfqRecipient || getSmtpSettings()?.rfq_email || undefined;
+  const smtpRfq = getSmtpSettings();
+  const rfqTargetEmail = modalRfqRecipient || smtpRfq?.rfq_email || smtpRfq?.procurement_email || smtpRfq?.notify_email || undefined;
 
-  sendNotificationEmail(
-    `[AZEXBUY] Yeni RFQ: ${d.buyerCompany} (${d.country})`,
-    `<h2>Yeni RFQ Sorğusu</h2>
-     <table style="border-collapse:collapse;font-family:sans-serif;font-size:14px">
-       <tr><td style="padding:4px 12px;color:#666">ID</td><td><b>${d.id}</b></td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Şirkət</td><td>${d.buyerCompany}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Ölkə</td><td>${d.country}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Əlaqə</td><td>${d.contactName} — ${d.email}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Incoterm</td><td>${d.incoterm} / ${d.destinationPort || '—'}</td></tr>
-     </table>
-     <h3 style="margin-top:16px">Mallar</h3><ul>${itemsList}</ul>
-     ${d.notes ? `<p><b>Qeyd:</b> ${d.notes}</p>` : ''}
-     <p style="color:#888;font-size:12px;margin-top:24px">AZEXBUY Admin: <a href="http://localhost:${PORT}/octo-admin">Panelə keç</a></p>`,
-    rfqTargetEmail
-  );
+  const renderedRfq = renderFormEmail('rfq', {
+    id: d.id,
+    buyerCompany: d.buyerCompany,
+    country: d.country,
+    contactName: d.contactName,
+    email: d.email,
+    incoterm: d.incoterm,
+    destinationPort: d.destinationPort || '—',
+    items: itemsList,
+    notes: d.notes || '—',
+  });
+  sendNotificationEmail(renderedRfq.subject, renderedRfq.html, rfqTargetEmail, d.email);
 });
 
 app.patch('/api/azexbuy/rfqs/:id', requireAuth, async (req: Request, res: Response) => {
@@ -2470,25 +2469,23 @@ app.post('/api/azexbuy/producers', async (req: Request, res: Response) => {
       modalProducerRecipient = c.modalsConfig?.producerModal?.notificationEmail || c.modals?.producerModal?.notificationEmail;
     }
   } catch {}
-  const producerTargetEmail = modalProducerRecipient || getSmtpSettings()?.producer_email || undefined;
+  const smtpProd = getSmtpSettings();
+  const producerTargetEmail = modalProducerRecipient || smtpProd?.producer_email || smtpProd?.export_email || smtpProd?.notify_email || undefined;
 
-  sendNotificationEmail(
-    `[AZEXBUY] Yeni İstehsalçı: ${d.companyName}`,
-    `<h2>Yeni İstehsalçı Qeydiyyatı</h2>
-     <table style="border-collapse:collapse;font-family:sans-serif;font-size:14px">
-       <tr><td style="padding:4px 12px;color:#666">ID</td><td><b>${d.id}</b></td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Şirkət</td><td>${d.companyName}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">VÖEN</td><td>${d.voenTin || '—'}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Əlaqə</td><td>${d.contactPerson || '—'} — ${d.email}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Məhsul</td><td>${d.productName} (HS: ${d.hsCode || '—'})</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Kapasite</td><td>${d.monthlyCapacity || '—'}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Sertifikatlar</td><td>${certs}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Hədəf Bazarlar</td><td>${markets}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Outsourced Desk</td><td>${d.outsourcedDeskRequested ? 'Bəli' : 'Xeyr'}</td></tr>
-     </table>
-     <p style="color:#888;font-size:12px;margin-top:24px">AZEXBUY Admin: <a href="http://localhost:${PORT}/octo-admin">Panelə keç</a></p>`,
-    producerTargetEmail
-  );
+  const renderedProd = renderFormEmail('producer', {
+    id: d.id,
+    companyName: d.companyName,
+    voenTin: d.voenTin || '—',
+    contactPerson: d.contactPerson || '—',
+    email: d.email,
+    productName: d.productName,
+    hsCode: d.hsCode || '—',
+    monthlyCapacity: d.monthlyCapacity || '—',
+    certs,
+    markets,
+    outsourcedDesk: d.outsourcedDeskRequested ? 'Bəli' : 'Xeyr',
+  });
+  sendNotificationEmail(renderedProd.subject, renderedProd.html, producerTargetEmail, d.email);
 });
 
 app.patch('/api/azexbuy/producers/:id', requireAuth, async (req: Request, res: Response) => {
@@ -2608,22 +2605,16 @@ app.post('/api/azexbuy/contacts', async (req: Request, res: Response) => {
   }
 
   // Send email notification (non-blocking)
-  sendNotificationEmail(
-    `[AZEXBUY] Yeni Əlaqə Sorğusu: ${fullName} — ${organization}`,
-    `<h2>Yeni Əlaqə Sorğusu</h2>
-     <table style="border-collapse:collapse;font-family:sans-serif;font-size:14px">
-       <tr><td style="padding:4px 12px;color:#666">ID</td><td><b>${id}</b></td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Ad</td><td>${fullName}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Təşkilat</td><td>${organization}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">E-poçt</td><td>${email}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Sorğu Növü</td><td>${inquiryType || '—'}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Yönləndirildi</td><td>${targetRecipient}</td></tr>
-     </table>
-     <h3 style="margin-top:16px">Mesaj</h3>
-     <p style="font-family:sans-serif;font-size:14px">${message}</p>
-     <p style="color:#888;font-size:12px;margin-top:24px">AZEXBUY Admin: <a href="http://localhost:${PORT}/octo-admin">Panelə keç</a></p>`,
-    targetRecipient
-  );
+  const renderedContact = renderFormEmail('contact', {
+    id,
+    fullName,
+    organization,
+    email,
+    inquiryType: inquiryType || '—',
+    targetRecipient,
+    message,
+  });
+  sendNotificationEmail(renderedContact.subject, renderedContact.html, targetRecipient, email);
 });
 
 app.patch('/api/azexbuy/contacts/:id', requireAuth, (req: Request, res: Response) => {
@@ -2900,22 +2891,17 @@ app.post('/api/azexbuy/service-applications', async (req: Request, res: Response
   } catch {}
   const serviceTargetEmail = modalServiceRecipient || smtpCfg?.export_email || smtpCfg?.producer_email || smtpCfg?.notify_email || undefined;
 
-  sendNotificationEmail(
-    `[AZEXBUY] Yeni Xidmət Müraciəti: ${d.fullName} (${d.company || 'Fərdi'})`,
-    `<h2>Yeni İxrac Xidməti Müraciəti</h2>
-     <table style="border-collapse:collapse;font-family:sans-serif;font-size:14px">
-       <tr><td style="padding:4px 12px;color:#666">ID</td><td><b>${d.id}</b></td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Ad</td><td>${d.fullName}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Şirkət</td><td>${d.company || '—'}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Ölkə</td><td>${d.country || '—'}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">E-poçt</td><td>${d.email}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Telefon</td><td>${d.phone || '—'}</td></tr>
-       <tr><td style="padding:4px 12px;color:#666">Xidmətlər</td><td>${srvList || '—'}</td></tr>
-     </table>
-     ${d.details ? `<h3 style="margin-top:16px">Təfərrüatlar</h3><p style="font-family:sans-serif;font-size:14px">${d.details}</p>` : ''}
-     <p style="color:#888;font-size:12px;margin-top:24px">AZEXBUY Admin: <a href="http://localhost:${PORT}/octo-admin">Panelə keç</a></p>`,
-    serviceTargetEmail
-  );
+  const renderedSvc = renderFormEmail('service', {
+    id: d.id,
+    fullName: d.fullName,
+    company: d.company || '—',
+    country: d.country || '—',
+    email: d.email,
+    phone: d.phone || '—',
+    services: srvList || '—',
+    details: d.details || '—',
+  });
+  sendNotificationEmail(renderedSvc.subject, renderedSvc.html, serviceTargetEmail, d.email);
 });
 
 app.patch('/api/azexbuy/service-applications/:id', requireAuth, async (req: Request, res: Response) => {
@@ -3192,7 +3178,167 @@ try {
   if (!smtpCols.includes('finance_email')) mainDb.exec("ALTER TABLE smtp_settings ADD COLUMN finance_email TEXT DEFAULT 'finance@azexbuy.com'");
   if (!smtpCols.includes('ahmed_email')) mainDb.exec("ALTER TABLE smtp_settings ADD COLUMN ahmed_email TEXT DEFAULT 'ahmed@azexbuy.com'");
   if (!smtpCols.includes('email_routes')) mainDb.exec("ALTER TABLE smtp_settings ADD COLUMN email_routes TEXT DEFAULT ''");
+  if (!smtpCols.includes('email_templates')) mainDb.exec("ALTER TABLE smtp_settings ADD COLUMN email_templates TEXT DEFAULT ''");
 } catch (err) { console.warn('[DB] SMTP migration warning:', err); }
+
+// ─── Minimal BBCode Email Templates & Renderer ────────────────────────────────
+const DEFAULT_EMAIL_TEMPLATES: Record<string, { label: string; subject: string; body: string }> = {
+  rfq: {
+    label: 'Alıcı RFQ Sorğusu',
+    subject: '[AZEXBUY] Yeni RFQ: {{buyerCompany}} ({{country}})',
+    body: `[h2]Yeni RFQ Sorğusu[/h2]
+[b]ID:[/b] {{id}}
+[b]Şirkət:[/b] {{buyerCompany}}
+[b]Ölkə:[/b] {{country}}
+[b]Əlaqə:[/b] {{contactName}} — {{email}}
+[b]Incoterm / Liman:[/b] {{incoterm}} / {{destinationPort}}
+
+[hr]
+[b]Məhsullar:[/b]
+{{items}}
+
+[b]Qeyd:[/b] {{notes}}`
+  },
+  producer: {
+    label: 'İstehsalçı Qeydiyyatı',
+    subject: '[AZEXBUY] Yeni İstehsalçı: {{companyName}}',
+    body: `[h2]Yeni İstehsalçı Qeydiyyatı[/h2]
+[b]ID:[/b] {{id}}
+[b]Şirkət:[/b] {{companyName}}
+[b]VÖEN:[/b] {{voenTin}}
+[b]Əlaqə:[/b] {{contactPerson}} — {{email}}
+[b]Məhsul:[/b] {{productName}} (HS: {{hsCode}})
+[b]Aylıq Kapasite:[/b] {{monthlyCapacity}}
+[b]Sertifikatlar:[/b] {{certs}}
+[b]Hədəf Bazarlar:[/b] {{markets}}
+[b]Outsourced Desk:[/b] {{outsourcedDesk}}`
+  },
+  service: {
+    label: 'Xidmət Müraciəti',
+    subject: '[AZEXBUY] Yeni Xidmət Müraciəti: {{fullName}} ({{company}})',
+    body: `[h2]Yeni Xidmət Müraciəti[/h2]
+[b]ID:[/b] {{id}}
+[b]Ad Soyad:[/b] {{fullName}}
+[b]Şirkət:[/b] {{company}}
+[b]Ölkə:[/b] {{country}}
+[b]E-poçt:[/b] {{email}}
+[b]Telefon:[/b] {{phone}}
+
+[hr]
+[b]Seçilən Xidmətlər:[/b]
+{{services}}
+
+[b]Təfərrüatlar:[/b]
+{{details}}`
+  },
+  contact: {
+    label: 'Əlaqə Formu',
+    subject: '[AZEXBUY] Yeni Əlaqə Sorğusu: {{fullName}} — {{organization}}',
+    body: `[h2]Yeni Əlaqə Sorğusu[/h2]
+[b]ID:[/b] {{id}}
+[b]Ad:[/b] {{fullName}}
+[b]Təşkilat:[/b] {{organization}}
+[b]E-poçt:[/b] {{email}}
+[b]Sorğu Növü:[/b] {{inquiryType}}
+[b]Yönləndirildi:[/b] {{targetRecipient}}
+
+[hr]
+[b]Mesaj:[/b]
+{{message}}`
+  }
+};
+
+function escapeEmailHtml(val: unknown): string {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function bbcodeToEmailHtml(input: string): string {
+  if (!input) return '';
+  let html = input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\[h1\]([\s\S]*?)\[\/h1\]/gi, '<h1 style="font-size:20px;font-weight:700;color:#0f3156;margin:0 0 12px">$1</h1>')
+    .replace(/\[h2\]([\s\S]*?)\[\/h2\]/gi, '<h2 style="font-size:17px;font-weight:700;color:#0f3156;margin:0 0 12px">$1</h2>')
+    .replace(/\[h3\]([\s\S]*?)\[\/h3\]/gi, '<h3 style="font-size:14px;font-weight:700;color:#0f3156;margin:12px 0 6px">$1</h3>')
+    .replace(/\[b\]([\s\S]*?)\[\/b\]/gi, '<strong>$1</strong>')
+    .replace(/\[i\]([\s\S]*?)\[\/i\]/gi, '<em>$1</em>')
+    .replace(/\[u\]([\s\S]*?)\[\/u\]/gi, '<span style="text-decoration:underline">$1</span>')
+    .replace(/\[s\]([\s\S]*?)\[\/s\]/gi, '<span style="text-decoration:line-through">$1</span>')
+    .replace(/\[hr\]/gi, '<hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0">')
+    .replace(/\[color=(#?[a-zA-Z0-9]+)\]([\s\S]*?)\[\/color\]/gi, '<span style="color:$1">$2</span>')
+    .replace(/\[size=(\d+)\]([\s\S]*?)\[\/size\]/gi, '<span style="font-size:$1px">$2</span>')
+    .replace(/\[center\]([\s\S]*?)\[\/center\]/gi, '<div style="text-align:center">$1</div>')
+    .replace(/\[url=([^\]]+)\]([\s\S]*?)\[\/url\]/gi, (_m, href: string, text: string) => {
+      const safe = /^\s*(javascript|vbscript|data):/i.test(href) ? '#' : href.trim();
+      return `<a href="${safe}" target="_blank" rel="noopener noreferrer" style="color:#0075D5;text-decoration:underline">${text}</a>`;
+    })
+    .replace(/\[url\]([\s\S]*?)\[\/url\]/gi, (_m, href: string) => {
+      const safe = /^\s*(javascript|vbscript|data):/i.test(href) ? '#' : href.trim();
+      return `<a href="${safe}" target="_blank" rel="noopener noreferrer" style="color:#0075D5;text-decoration:underline">${safe}</a>`;
+    })
+    .replace(/\[quote\]([\s\S]*?)\[\/quote\]/gi, '<blockquote style="border-left:3px solid #0f3156;margin:10px 0;padding:8px 12px;background:#f8fafc;color:#334155">$1</blockquote>')
+    .replace(/\n/g, '<br>');
+
+  html = html.replace(/\[list\]([\s\S]*?)\[\/list\]/gi, (_m: string, inner: string) => {
+    const items = inner.split(/\[\*\]/).filter((s: string) => s.replace(/<br>/g, '').trim());
+    return '<ul style="margin:6px 0;padding-left:18px">' + items.map((item: string) => `<li style="margin:2px 0">${item.replace(/^<br>/, '').trim()}</li>`).join('') + '</ul>';
+  });
+
+  return html;
+}
+
+function getEmailTemplates(): Record<string, { label: string; subject: string; body: string }> {
+  const s = getSmtpSettings();
+  let custom: Record<string, any> = {};
+  try {
+    if (s?.email_templates) {
+      custom = typeof s.email_templates === 'string' ? JSON.parse(s.email_templates) : s.email_templates;
+    }
+  } catch {
+    custom = {};
+  }
+  const merged: Record<string, { label: string; subject: string; body: string }> = {};
+  for (const [k, def] of Object.entries(DEFAULT_EMAIL_TEMPLATES)) {
+    merged[k] = {
+      label: def.label,
+      subject: custom[k]?.subject?.trim() || def.subject,
+      body: custom[k]?.body?.trim() || def.body,
+    };
+  }
+  return merged;
+}
+
+function renderFormEmail(templateKey: string, vars: Record<string, unknown>): { subject: string; html: string } {
+  const templates = getEmailTemplates();
+  const tpl = templates[templateKey] || DEFAULT_EMAIL_TEMPLATES[templateKey];
+
+  const replaceVars = (str: string, escapeHtml: boolean) =>
+    str.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => {
+      const raw = vars[k] !== undefined && vars[k] !== null && String(vars[k]).trim() !== '' ? String(vars[k]) : '—';
+      return escapeHtml ? escapeEmailHtml(raw) : raw;
+    });
+
+  const subject = replaceVars(tpl.subject, false);
+  const bodyHtml = bbcodeToEmailHtml(replaceVars(tpl.body, true));
+
+  const html = `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:#f8fafc;padding:24px 12px;">
+      <div style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:24px;color:#1e293b;font-size:14px;line-height:1.65;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#00b58d;text-transform:uppercase;margin-bottom:12px;">AZEXBUY</div>
+        ${bodyHtml}
+        <div style="margin-top:24px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
+          AZEXBUY Admin Panel: <a href="https://azexbuy.com/octo-admin/" style="color:#0075D5;text-decoration:none;">azexbuy.com/octo-admin</a>
+        </div>
+      </div>
+    </div>
+  `;
+  return { subject, html };
+}
 
 function getSmtpSettings() {
   return mainDb.prepare('SELECT * FROM smtp_settings WHERE id = 1').get() as any;
@@ -3234,11 +3380,16 @@ function getAccountSmtpConfig(targetEmail?: string) {
 }
 
 async function createTransport(targetEmail?: string) {
-  const s = getAccountSmtpConfig(targetEmail);
-  if (!s?.enabled || !s?.host || !s?.user || !s?.password) return null;
+  let s = getAccountSmtpConfig(targetEmail);
+  if (!s?.enabled || !s?.host || !s?.user || !s?.password) {
+    // Fallback to global SMTP config if department route is incomplete
+    const globalCfg = getSmtpSettings();
+    if (!globalCfg?.enabled || !globalCfg?.host || !globalCfg?.user || !globalCfg?.password) return null;
+    s = globalCfg;
+  }
 
   const port = parseInt(String(s.port)) || 587;
-  const isSecure = s.secure !== undefined ? Boolean(s.secure) : port === 465;
+  const isSecure = port === 465 ? true : port === 587 ? false : Boolean(s.secure);
 
   return nodemailer.createTransport({
     host: String(s.host).trim(),
@@ -3258,7 +3409,7 @@ async function createTransport(targetEmail?: string) {
   });
 }
 
-async function sendNotificationEmail(subject: string, html: string, toOverride?: string) {
+async function sendNotificationEmail(subject: string, html: string, toOverride?: string, replyTo?: string) {
   const logId = `eml-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const now = new Date().toISOString();
   const s = getSmtpSettings();
@@ -3282,13 +3433,15 @@ async function sendNotificationEmail(subject: string, html: string, toOverride?:
       return;
     }
 
-    const rawFrom = (activeCfg.from_email || s.from_email || activeCfg.user || s.user || '').trim();
+    const rawFrom = (activeCfg?.from_email || s.from_email || activeCfg?.user || s.user || '').trim();
     const fromEmail = rawFrom.includes('@') ? rawFrom : 'noreply@azexbuy.com';
-    const fromName = (activeCfg.from_name || s.from_name || 'AZEXBUY').trim();
+    const fromName = (activeCfg?.from_name || s.from_name || 'AZEXBUY').trim();
+    const cleanReplyTo = replyTo && replyTo.includes('@') ? replyTo.trim() : undefined;
 
     await transporter.sendMail({
       from: `"${fromName}" <${fromEmail}>`,
       to,
+      ...(cleanReplyTo ? { replyTo: cleanReplyTo } : {}),
       subject,
       html,
     });
@@ -3452,10 +3605,28 @@ app.post('/api/smtp-settings', requireAuth, (req: Request, res: Response) => {
   res.json({ success: true });
 });
 
+// GET / PUT BBCode Email Templates
+app.get('/api/email-templates', requireAuth, (_req: Request, res: Response) => {
+  res.json({
+    templates: getEmailTemplates(),
+    defaults: DEFAULT_EMAIL_TEMPLATES,
+  });
+});
+
+app.put('/api/email-templates', requireAuth, (req: Request, res: Response) => {
+  const { templates } = req.body;
+  if (!templates || typeof templates !== 'object') {
+    return res.status(400).json({ error: 'Invalid templates payload' });
+  }
+  mainDb.prepare('UPDATE smtp_settings SET email_templates = ?, updated_at = ? WHERE id = 1')
+    .run(JSON.stringify(templates), new Date().toISOString());
+  res.json({ success: true, templates: getEmailTemplates() });
+});
+
 // TEST SMTP
 app.post('/api/smtp-test', requireAuth, async (req: Request, res: Response) => {
   try {
-    const { host, port, secure, user, password, from_name, from_email, to, departmentEmail } = req.body;
+    const { host, port, secure, user, password, from_name, from_email, to, departmentEmail, templateKey } = req.body;
     const current = getSmtpSettings();
 
     // Preserve saved password if '••••••••' or omitted
@@ -3498,7 +3669,7 @@ app.post('/api/smtp-test', requireAuth, async (req: Request, res: Response) => {
     }
 
     const numericPort = parseInt(String(port || current?.port)) || 587;
-    const isSecure = secure !== undefined ? Boolean(secure) : numericPort === 465;
+    const isSecure = numericPort === 465 ? true : numericPort === 587 ? false : (secure !== undefined ? Boolean(secure) : false);
 
     const transporter = nodemailer.createTransport({
       host: effectiveHost,
@@ -3517,33 +3688,71 @@ app.post('/api/smtp-test', requireAuth, async (req: Request, res: Response) => {
     const senderEmail = rawFrom.includes('@') ? rawFrom : 'noreply@azexbuy.com';
     const senderName = (from_name || current?.from_name || 'AZEXBUY').trim();
 
+    let mailSubject = 'AZEXBUY SMTP Test — Uğurlu Bağlantı';
+    let mailHtml = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 10px; background: #ffffff;">
+        <h2 style="color: #0f3156; margin-top: 0; font-size: 18px;">AZEXBUY SMTP Test Bildirişi</h2>
+        <p style="color: #334155; font-size: 14px; line-height: 1.6;">
+          Təbriklər! <b>${effectiveHost}:${numericPort}</b> SMTP serveri ilə əlaqə uğurla quruldu və test məktubu çatdırıldı.
+        </p>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; margin: 16px 0; font-size: 12px; color: #475569; line-height: 1.8;">
+          <div><b>Server:</b> ${effectiveHost} (Port: ${numericPort}, ${isSecure ? 'SSL/TLS' : 'STARTTLS'})</div>
+          <div><b>İstifadəçi:</b> ${effectiveUser}</div>
+          <div><b>Göndərən:</b> ${senderName} &lt;${senderEmail}&gt;</div>
+          <div><b>Alıcı:</b> ${effectiveTo}</div>
+          <div><b>Tarix:</b> ${new Date().toLocaleString('az-AZ')}</div>
+        </div>
+        <p style="color: #059669; font-weight: 600; font-size: 13px; margin-bottom: 0;">
+          ✓ AZEXBUY sistem bildirişləri (RFQ, İstehsalçı Qeydiyyatı, Xidmət Müraciəti, Əlaqə) problemsiz işləyəcəkdir.
+        </p>
+      </div>
+    `;
+
+    if (templateKey && DEFAULT_EMAIL_TEMPLATES[String(templateKey)]) {
+      const sampleVars: Record<string, string> = {
+        id: 'TEST-1001',
+        buyerCompany: 'Test Global Import LLC',
+        companyName: 'Test Baku Agro MMC',
+        company: 'Test Partner Corp',
+        organization: 'Test Organization',
+        country: 'Germany',
+        contactName: 'Test Contact',
+        contactPerson: 'Test Director',
+        fullName: 'Test User',
+        email: effectiveTo,
+        phone: '+994 50 000 00 00',
+        incoterm: 'FOB',
+        destinationPort: 'Hamburg Port',
+        items: '• Pomegranate Concentrate — 20 MT (HS: 200989)',
+        notes: 'Sample test note from Mail Template Editor.',
+        voenTin: '1234567890',
+        productName: 'Hazelnut Kernels',
+        hsCode: '080222',
+        monthlyCapacity: '40 MT',
+        certs: 'ISO 22000, GlobalG.A.P',
+        markets: 'EU, Gulf',
+        outsourcedDesk: 'Bəli',
+        services: 'Export Advisory, Logistics Coordination',
+        details: 'Sample test application details.',
+        inquiryType: 'Export Partnership',
+        targetRecipient: effectiveTo,
+        message: 'Sample test message rendered with your BBCode mail template.',
+      };
+      const rendered = renderFormEmail(String(templateKey), sampleVars);
+      mailSubject = `[TEST] ${rendered.subject}`;
+      mailHtml = rendered.html;
+    }
+
     await transporter.sendMail({
       from: `"${senderName}" <${senderEmail}>`,
       to: effectiveTo,
-      subject: 'AZEXBUY SMTP Test — Uğurlu Bağlantı',
-      html: `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;">
-          <h2 style="color: #0f3156; margin-top: 0; font-size: 18px;">AZEXBUY SMTP Test Bildirişi</h2>
-          <p style="color: #334155; font-size: 14px; line-height: 1.6;">
-            Təbriklər! <b>${effectiveHost}:${numericPort}</b> SMTP serveri ilə əlaqə uğurla quruldu və test məktubu çatdırıldı.
-          </p>
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; margin: 16px 0; font-size: 12px; color: #475569; line-height: 1.8;">
-            <div><b>Server:</b> ${effectiveHost} (Port: ${numericPort}, ${isSecure ? 'SSL/TLS' : 'STARTTLS'})</div>
-            <div><b>İstifadəçi:</b> ${effectiveUser}</div>
-            <div><b>Göndərən:</b> ${senderName} &lt;${senderEmail}&gt;</div>
-            <div><b>Alıcı:</b> ${effectiveTo}</div>
-            <div><b>Tarix:</b> ${new Date().toLocaleString('az-AZ')}</div>
-          </div>
-          <p style="color: #059669; font-weight: 600; font-size: 13px; margin-bottom: 0;">
-            ✓ AZEXBUY sistem bildirişləri (RFQ, İstehsalçı Qeydiyyatı, Xidmət Müraciəti) problemsiz işləyəcəkdir.
-          </p>
-        </div>
-      `,
+      subject: mailSubject,
+      html: mailHtml,
     });
 
     try {
       mainDb.prepare('INSERT INTO email_logs (id, created_at, recipient, subject, status, error_message) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(`test-${Date.now()}`, new Date().toISOString(), effectiveTo, 'AZEXBUY SMTP Test — Uğurlu Bağlantı', 'sent', null);
+        .run(`test-${Date.now()}`, new Date().toISOString(), effectiveTo, mailSubject, 'sent', null);
     } catch {}
 
     res.json({ success: true, message: `Test e-poçtu uğurla göndərildi: ${effectiveTo}` });
