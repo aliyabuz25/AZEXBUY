@@ -1289,15 +1289,35 @@ var SqliteBackupManager = class {
       }
     };
     zip.addFile("manifest.json", Buffer.from(JSON.stringify(manifest, null, 2), "utf-8"));
-    zip.writeZip(outZipPath);
+    const tmpZipPath = `${outZipPath}.tmp.${Date.now()}`;
     try {
-      fs2.copyFileSync(outZipPath, BACKUP_ZIP_PATH);
-    } catch {
+      zip.writeZip(tmpZipPath);
+      fs2.renameSync(tmpZipPath, outZipPath);
+    } catch (err) {
+      try {
+        if (fs2.existsSync(tmpZipPath)) fs2.unlinkSync(tmpZipPath);
+      } catch {
+      }
+      throw err;
+    } finally {
+      try {
+        if (fs2.existsSync(tempSqlitePath)) fs2.unlinkSync(tempSqlitePath);
+      } catch {
+      }
     }
-    try {
-      if (fs2.existsSync(tempSqlitePath)) fs2.unlinkSync(tempSqlitePath);
-    } catch {
+    if (path2.resolve(outZipPath) !== path2.resolve(BACKUP_ZIP_PATH)) {
+      const tmpLatest = `${BACKUP_ZIP_PATH}.tmp.${Date.now()}`;
+      try {
+        fs2.copyFileSync(outZipPath, tmpLatest);
+        fs2.renameSync(tmpLatest, BACKUP_ZIP_PATH);
+      } catch {
+        try {
+          if (fs2.existsSync(tmpLatest)) fs2.unlinkSync(tmpLatest);
+        } catch {
+        }
+      }
     }
+    this.pruneOldBackups(15, 5);
     const finalStat = fs2.statSync(outZipPath);
     return {
       filePath: outZipPath,
@@ -1309,6 +1329,35 @@ var SqliteBackupManager = class {
       mediaSizeBytes,
       exportedAt: manifest.exportedAt
     };
+  }
+  /**
+   * Automatically removes oldest backup archives beyond retention limits to prevent ENOSPC errors.
+   */
+  static pruneOldBackups(maxRegular = 15, maxSafety = 5) {
+    try {
+      if (!fs2.existsSync(BACKUPS_DIR)) return;
+      const entries = fs2.readdirSync(BACKUPS_DIR).filter((f) => /\.(zip|sqlite|db)$/i.test(f) && !f.startsWith("temp_")).map((f) => {
+        const full = path2.join(BACKUPS_DIR, f);
+        const st = fs2.statSync(full);
+        return { name: f, full, mtime: st.mtimeMs, isSafety: f.includes("safety") || f.includes("pre_restore") };
+      }).sort((a, b) => b.mtime - a.mtime);
+      const regular = entries.filter((e) => !e.isSafety);
+      const safety = entries.filter((e) => e.isSafety);
+      for (const old of regular.slice(maxRegular)) {
+        try {
+          fs2.unlinkSync(old.full);
+        } catch {
+        }
+      }
+      for (const old of safety.slice(maxSafety)) {
+        try {
+          fs2.unlinkSync(old.full);
+        } catch {
+        }
+      }
+    } catch (e) {
+      console.warn("[SqliteBackup] Prune warning:", e);
+    }
   }
   /**
    * Restores full state (databases, CMS content, and uploaded images) from a ZIP backup archive
@@ -4693,11 +4742,18 @@ var backupUpload = multer({
 app.post(
   "/api/backup/restore",
   requireAuth,
-  backupUpload.fields([
-    { name: "backupFile", maxCount: 1 },
-    { name: "backup", maxCount: 1 },
-    { name: "file", maxCount: 1 }
-  ]),
+  (req, res, next) => {
+    backupUpload.fields([
+      { name: "backupFile", maxCount: 1 },
+      { name: "backup", maxCount: 1 },
+      { name: "file", maxCount: 1 }
+    ])(req, res, (err) => {
+      if (err) {
+        return res.status(400).json({ success: false, error: err.message || "Backup fayl\u0131 y\xFCkl\u0259n\u0259rk\u0259n x\u0259ta ba\u015F verdi" });
+      }
+      next();
+    });
+  },
   async (req, res) => {
     const files = req.files;
     const uploadedFile = req.file || files?.backupFile?.[0] || files?.backup?.[0] || files?.file?.[0];

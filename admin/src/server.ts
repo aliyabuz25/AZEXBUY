@@ -1119,11 +1119,18 @@ const backupUpload = multer({
 app.post(
   '/api/backup/restore',
   requireAuth,
-  backupUpload.fields([
-    { name: 'backupFile', maxCount: 1 },
-    { name: 'backup', maxCount: 1 },
-    { name: 'file', maxCount: 1 }
-  ]),
+  (req: Request, res: Response, next: NextFunction) => {
+    backupUpload.fields([
+      { name: 'backupFile', maxCount: 1 },
+      { name: 'backup', maxCount: 1 },
+      { name: 'file', maxCount: 1 }
+    ])(req, res, (err: any) => {
+      if (err) {
+        return res.status(400).json({ success: false, error: err.message || 'Backup faylı yüklənərkən xəta baş verdi' });
+      }
+      next();
+    });
+  },
   async (req: Request, res: Response) => {
     const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
     const uploadedFile =

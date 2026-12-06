@@ -1206,18 +1206,34 @@ export class SqliteBackupManager {
     };
     zip.addFile('manifest.json', Buffer.from(JSON.stringify(manifest, null, 2), 'utf-8'));
 
-    // 8. Write ZIP to file
-    zip.writeZip(outZipPath);
-
-    // Also update current azexbuy_full_backup.zip link
+    // 8. Atomic write ZIP to file (never leave half-written/corrupt archives)
+    const tmpZipPath = `${outZipPath}.tmp.${Date.now()}`;
     try {
-      fs.copyFileSync(outZipPath, BACKUP_ZIP_PATH);
-    } catch {}
+      zip.writeZip(tmpZipPath);
+      fs.renameSync(tmpZipPath, outZipPath);
+    } catch (err) {
+      try { if (fs.existsSync(tmpZipPath)) fs.unlinkSync(tmpZipPath); } catch {}
+      throw err;
+    } finally {
+      // Always clean temp sqlite even if ZIP write fails
+      try {
+        if (fs.existsSync(tempSqlitePath)) fs.unlinkSync(tempSqlitePath);
+      } catch {}
+    }
 
-    // Clean temp sqlite
-    try {
-      if (fs.existsSync(tempSqlitePath)) fs.unlinkSync(tempSqlitePath);
-    } catch {}
+    // Also atomically update current azexbuy_full_backup.zip copy
+    if (path.resolve(outZipPath) !== path.resolve(BACKUP_ZIP_PATH)) {
+      const tmpLatest = `${BACKUP_ZIP_PATH}.tmp.${Date.now()}`;
+      try {
+        fs.copyFileSync(outZipPath, tmpLatest);
+        fs.renameSync(tmpLatest, BACKUP_ZIP_PATH);
+      } catch {
+        try { if (fs.existsSync(tmpLatest)) fs.unlinkSync(tmpLatest); } catch {}
+      }
+    }
+
+    // Prune old backups to prevent disk exhaustion (keep latest 15 regular + 5 safety)
+    this.pruneOldBackups(15, 5);
 
     const finalStat = fs.statSync(outZipPath);
 
@@ -1231,6 +1247,35 @@ export class SqliteBackupManager {
       mediaSizeBytes,
       exportedAt: manifest.exportedAt
     };
+  }
+
+  /**
+   * Automatically removes oldest backup archives beyond retention limits to prevent ENOSPC errors.
+   */
+  public static pruneOldBackups(maxRegular = 15, maxSafety = 5): void {
+    try {
+      if (!fs.existsSync(BACKUPS_DIR)) return;
+      const entries = fs.readdirSync(BACKUPS_DIR)
+        .filter(f => /\.(zip|sqlite|db)$/i.test(f) && !f.startsWith('temp_'))
+        .map(f => {
+          const full = path.join(BACKUPS_DIR, f);
+          const st = fs.statSync(full);
+          return { name: f, full, mtime: st.mtimeMs, isSafety: f.includes('safety') || f.includes('pre_restore') };
+        })
+        .sort((a, b) => b.mtime - a.mtime);
+
+      const regular = entries.filter(e => !e.isSafety);
+      const safety = entries.filter(e => e.isSafety);
+
+      for (const old of regular.slice(maxRegular)) {
+        try { fs.unlinkSync(old.full); } catch {}
+      }
+      for (const old of safety.slice(maxSafety)) {
+        try { fs.unlinkSync(old.full); } catch {}
+      }
+    } catch (e) {
+      console.warn('[SqliteBackup] Prune warning:', e);
+    }
   }
 
   /**
