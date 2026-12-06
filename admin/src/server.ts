@@ -3311,6 +3311,12 @@ function bbcodeToEmailHtml(input: string): string {
       const safe = /^\s*(javascript|vbscript|data):/i.test(href) ? '#' : href.trim();
       return `<a href="${safe}" target="_blank" rel="noopener noreferrer" style="color:#0075D5;text-decoration:underline">${text}</a>`;
     })
+    .replace(/\[img(?:=[^\]]+)?\]([\s\S]*?)\[\/img\]/gi, (_m, rawSrc: string) => {
+      const src = rawSrc.trim();
+      if (/^\s*(javascript|vbscript):/i.test(src)) return '';
+      const absSrc = src.startsWith('/') ? `https://azexbuy.com${src}` : src;
+      return `<img src="${absSrc}" alt="" style="max-width:100%;height:auto;border-radius:8px;display:block;margin:10px 0" />`;
+    })
     .replace(/\[url\]([\s\S]*?)\[\/url\]/gi, (_m, href: string) => {
       const safe = /^\s*(javascript|vbscript|data):/i.test(href) ? '#' : href.trim();
       return `<a href="${safe}" target="_blank" rel="noopener noreferrer" style="color:#0075D5;text-decoration:underline">${safe}</a>`;

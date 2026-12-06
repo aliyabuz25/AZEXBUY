@@ -6872,6 +6872,11 @@ function bbcodeToEmailHtml(input) {
   let html = input.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\[h1\]([\s\S]*?)\[\/h1\]/gi, '<h1 style="font-size:20px;font-weight:700;color:#0f3156;margin:0 0 12px">$1</h1>').replace(/\[h2\]([\s\S]*?)\[\/h2\]/gi, '<h2 style="font-size:17px;font-weight:700;color:#0f3156;margin:0 0 12px">$1</h2>').replace(/\[h3\]([\s\S]*?)\[\/h3\]/gi, '<h3 style="font-size:14px;font-weight:700;color:#0f3156;margin:12px 0 6px">$1</h3>').replace(/\[b\]([\s\S]*?)\[\/b\]/gi, "<strong>$1</strong>").replace(/\[i\]([\s\S]*?)\[\/i\]/gi, "<em>$1</em>").replace(/\[u\]([\s\S]*?)\[\/u\]/gi, '<span style="text-decoration:underline">$1</span>').replace(/\[s\]([\s\S]*?)\[\/s\]/gi, '<span style="text-decoration:line-through">$1</span>').replace(/\[hr\]/gi, '<hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0">').replace(/\[color=(#?[a-zA-Z0-9]+)\]([\s\S]*?)\[\/color\]/gi, '<span style="color:$1">$2</span>').replace(/\[size=(\d+)\]([\s\S]*?)\[\/size\]/gi, '<span style="font-size:$1px">$2</span>').replace(/\[center\]([\s\S]*?)\[\/center\]/gi, '<div style="text-align:center">$1</div>').replace(/\[url=([^\]]+)\]([\s\S]*?)\[\/url\]/gi, (_m, href, text) => {
     const safe = /^\s*(javascript|vbscript|data):/i.test(href) ? "#" : href.trim();
     return `<a href="${safe}" target="_blank" rel="noopener noreferrer" style="color:#0075D5;text-decoration:underline">${text}</a>`;
+  }).replace(/\[img(?:=[^\]]+)?\]([\s\S]*?)\[\/img\]/gi, (_m, rawSrc) => {
+    const src = rawSrc.trim();
+    if (/^\s*(javascript|vbscript):/i.test(src)) return "";
+    const absSrc = src.startsWith("/") ? `https://azexbuy.com${src}` : src;
+    return `<img src="${absSrc}" alt="" style="max-width:100%;height:auto;border-radius:8px;display:block;margin:10px 0" />`;
   }).replace(/\[url\]([\s\S]*?)\[\/url\]/gi, (_m, href) => {
     const safe = /^\s*(javascript|vbscript|data):/i.test(href) ? "#" : href.trim();
     return `<a href="${safe}" target="_blank" rel="noopener noreferrer" style="color:#0075D5;text-decoration:underline">${safe}</a>`;

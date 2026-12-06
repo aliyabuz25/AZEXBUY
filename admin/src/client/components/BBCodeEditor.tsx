@@ -138,7 +138,7 @@ export const BBCodeEditor: React.FC<BBCodeEditorProps> = ({
     let syncHandler: (() => void) | undefined;
 
     const toolbar = simple
-      ? 'bold,italic,underline|color|bulletlist,orderedlist|horizontalrule,link|removeformat,source'
+      ? 'bold,italic,underline|color|bulletlist,orderedlist|horizontalrule,link,image|removeformat,source'
       : 'bold,italic,underline,strike|left,center,right|size,color|bulletlist,orderedlist|quote,code,horizontalrule|link,image|removeformat,source';
 
     const initEditor = () => {
