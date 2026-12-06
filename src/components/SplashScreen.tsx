@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 
+export type SplashPhase = 'fade' | 'dock' | 'reveal' | 'done';
+
 interface TargetRect {
   left: number;
   top: number;
@@ -7,9 +9,13 @@ interface TargetRect {
   height: number;
 }
 
-export const SplashScreen: React.FC = () => {
-  const [phase, setPhase] = useState<'heartbeat' | 'dock' | 'done'>('heartbeat');
+export const SplashScreen: React.FC<{ onPhaseChange?: (phase: SplashPhase) => void }> = ({ onPhaseChange }) => {
+  const [phase, setPhase] = useState<SplashPhase>('fade');
   const [targetRect, setTargetRect] = useState<TargetRect | null>(null);
+
+  useEffect(() => {
+    onPhaseChange?.(phase);
+  }, [phase, onPhaseChange]);
 
   useEffect(() => {
     const measureTarget = () => {
@@ -25,32 +31,39 @@ export const SplashScreen: React.FC = () => {
     const t1 = window.setTimeout(() => {
       measureTarget();
       setPhase('dock');
-    }, 1200);
+    }, 850);
 
     const t2 = window.setTimeout(() => {
+      setPhase('reveal');
+    }, 1480);
+
+    const t3 = window.setTimeout(() => {
       setPhase('done');
-    }, 1900);
+    }, 2100);
 
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
+      window.clearTimeout(t3);
     };
   }, []);
 
   if (phase === 'done') return null;
 
-  const isDocking = phase === 'dock';
+  const isDocking = phase === 'dock' || phase === 'reveal';
+  const isRevealing = phase === 'reveal';
 
-  const logoStyle: React.CSSProperties =
+  // Dock icon cleanly onto the left square portion of the navbar logo
+  const iconStyle: React.CSSProperties =
     isDocking && targetRect
       ? {
           position: 'fixed',
           left: `${targetRect.left}px`,
           top: `${targetRect.top}px`,
-          width: `${targetRect.width}px`,
+          width: `${targetRect.height}px`,
           height: `${targetRect.height}px`,
           transform: 'translate(0, 0)',
-          transition: 'all 640ms cubic-bezier(0.22, 1, 0.36, 1)',
+          transition: 'all 600ms cubic-bezier(0.22, 1, 0.36, 1)',
         }
       : {
           position: 'fixed',
@@ -59,7 +72,7 @@ export const SplashScreen: React.FC = () => {
           width: '96px',
           height: '96px',
           transform: 'translate(-50%, -50%)',
-          transition: 'all 640ms cubic-bezier(0.22, 1, 0.36, 1)',
+          transition: 'all 600ms cubic-bezier(0.22, 1, 0.36, 1)',
         };
 
   return (
@@ -69,7 +82,7 @@ export const SplashScreen: React.FC = () => {
       style={{
         backgroundColor: '#ffffff',
         opacity: isDocking ? 0 : 1,
-        transition: 'opacity 520ms ease-out 200ms',
+        transition: 'opacity 480ms ease-out 140ms',
       }}
     >
       <style>{`
@@ -79,7 +92,7 @@ export const SplashScreen: React.FC = () => {
         }
       `}</style>
 
-      {/* Subtle architectural grid matching AZEXBUY corporate aesthetic */}
+      {/* Subtle architectural grid */}
       <div
         className="absolute inset-0"
         style={{
@@ -101,26 +114,16 @@ export const SplashScreen: React.FC = () => {
         }}
       />
 
-      {/* Centered Logo Mark -> Docks smoothly into Navbar Brand Logo */}
-      <div style={logoStyle} className="flex items-center justify-center">
+      {/* Centered Logo Icon -> Docks into Navbar Left Edge */}
+      <div style={iconStyle} className="flex items-center justify-center">
         <img
           src="/logo-icon.png"
           alt=""
-          className="w-full h-full object-contain absolute inset-0"
+          className="w-full h-full object-contain"
           style={{
-            opacity: isDocking ? 0 : 1,
-            animation: isDocking ? 'none' : 'azexFadeIn 750ms ease-out forwards',
-            transition: 'opacity 260ms ease-out',
-          }}
-        />
-
-        <img
-          src="/logo-navbar.png"
-          alt="AZEXBUY"
-          className="w-full h-full object-contain absolute inset-0"
-          style={{
-            opacity: isDocking ? 1 : 0,
-            transition: 'opacity 300ms ease-in 80ms',
+            opacity: isRevealing ? 0 : 1,
+            animation: isDocking ? 'none' : 'azexFadeIn 700ms ease-out forwards',
+            transition: 'opacity 220ms ease-out',
           }}
         />
       </div>

@@ -101,6 +101,7 @@ interface NavbarProps {
   onOpenAIDesk: () => void;
   dossiersCount: number;
   shortlistCount: number;
+  splashPhase?: 'fade' | 'dock' | 'reveal' | 'done';
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -113,6 +114,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenAIDesk,
   dossiersCount,
   shortlistCount,
+  splashPhase = 'done',
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
@@ -157,7 +159,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <button
           type="button"
           onClick={() => handleNavClick('home')}
-          className="flex items-center group cursor-pointer shrink-0"
+          className="flex items-center group cursor-pointer shrink-0 overflow-hidden"
           data-purpose="brand-logo"
         >
           <picture>
@@ -169,7 +171,18 @@ export const Navbar: React.FC<NavbarProps> = ({
               height={36}
               fetchPriority="high"
               decoding="async"
-              className="h-9 w-auto object-contain transition-opacity group-hover:opacity-90"
+              className="h-9 w-auto object-contain group-hover:opacity-90"
+              style={{
+                opacity: splashPhase === 'fade' || splashPhase === 'dock' ? 0 : 1,
+                clipPath:
+                  splashPhase === 'fade' || splashPhase === 'dock'
+                    ? 'inset(0 100% 0 0)'
+                    : 'inset(0 0% 0 0)',
+                transition:
+                  splashPhase === 'reveal'
+                    ? 'clip-path 560ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms ease-out'
+                    : 'opacity 150ms ease-out',
+              }}
             />
           </picture>
         </button>

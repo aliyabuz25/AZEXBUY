@@ -50,7 +50,7 @@ import {
   DEFAULT_CATEGORY_COUNTS,
 } from './context/LocalizationContext';
 import { Navbar } from './components/Navbar';
-import { SplashScreen } from './components/SplashScreen';
+import { SplashScreen, SplashPhase } from './components/SplashScreen';
 import {
   GlobalSearchModal,
   PrintableDossierModal,
@@ -141,6 +141,7 @@ export default function App() {
     return VALID_VIEWS.includes(hash) ? hash : 'home';
   };
 
+  const [splashPhase, setSplashPhase] = useState<SplashPhase>('fade');
   const [activeView, setActiveViewState] = useState<ViewMode>(getViewFromHash);
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all');
 
@@ -621,8 +622,9 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-white text-brandText">
       {/* Main Sticky Header */}
-      <SplashScreen />
+      <SplashScreen onPhaseChange={setSplashPhase} />
       <Navbar
+        splashPhase={splashPhase}
         locale={locale}
         setLocale={setLocale}
         activeView={activeView}
