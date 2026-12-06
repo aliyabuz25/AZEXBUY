@@ -85,6 +85,7 @@ app.use((req: Request, res: Response, next: any) => {
     (req.path.startsWith('/api/azexbuy/content') ||
       req.path.startsWith('/api/azexbuy/strings') ||
       req.path.startsWith('/api/azexbuy/articles') ||
+      req.path.startsWith('/api/azexbuy/admin/articles') ||
       req.path.startsWith('/api/articles') ||
       req.path.startsWith('/api/email-templates') ||
       req.path.startsWith('/api/backup'));
@@ -1769,6 +1770,7 @@ try {
   if (!cols.find((c: any) => c.name === 'source_country')) azexbuyDb.exec('ALTER TABLE azexbuy_articles ADD COLUMN source_country TEXT');
   if (!cols.find((c: any) => c.name === 'source_period')) azexbuyDb.exec('ALTER TABLE azexbuy_articles ADD COLUMN source_period TEXT');
   if (!cols.find((c: any) => c.name === 'pub_status')) azexbuyDb.exec("ALTER TABLE azexbuy_articles ADD COLUMN pub_status TEXT DEFAULT 'published'");
+  if (!cols.find((c: any) => c.name === 'translations')) azexbuyDb.exec("ALTER TABLE azexbuy_articles ADD COLUMN translations TEXT DEFAULT ''");
 
   const prodCols = azexbuyDb.prepare("PRAGMA table_info(azexbuy_products)").all() as any[];
   if (!prodCols.find((c: any) => c.name === 'sort_order')) azexbuyDb.exec('ALTER TABLE azexbuy_products ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0');
@@ -2199,9 +2201,17 @@ app.delete('/api/azexbuy/admin/products/:id', requireAuth, async (req: Request, 
 });
 
 // ─── ARTICLES ────────────────────────────────────────────────────────────────
-const ARTICLE_CATEGORIES = ['Export Guides', 'Market Insights', 'Trade Knowledge', 'Industry Updates'];
+const ARTICLE_CATEGORIES = ['Export Guides', 'Market Research', 'Trade Terms', 'Regulations', 'Product Analysis', 'Market Insights', 'Trade Knowledge', 'Industry Updates'];
 
 function mapArticle(r: any) {
+  let translations: Record<string, any> = {};
+  try {
+    if (r.translations) {
+      translations = typeof r.translations === 'string' ? JSON.parse(r.translations) : r.translations;
+    }
+  } catch {
+    translations = {};
+  }
   return {
     id: r.id, createdAt: r.created_at, updatedAt: r.updated_at,
     title: r.title, slug: r.slug, category: r.category,
@@ -2214,6 +2224,7 @@ function mapArticle(r: any) {
     sourceCountry: r.source_country || '',
     sourcePeriod: r.source_period || '',
     pubStatus: r.pub_status || (r.is_published ? 'published' : 'draft'),
+    translations,
   };
 }
 
@@ -2284,7 +2295,7 @@ app.get('/api/azexbuy/admin/articles', requireAuth, async (_req: Request, res: R
 
 // Admin: create article
 app.post('/api/azexbuy/admin/articles', requireAuth, (req: Request, res: Response) => {
-  const { title, slug, category, summary, content, coverImage, seoTitle, seoDescription, isPublished, publishedAt, author, sourceName, sourceUrl, sourceCountry, sourcePeriod, pubStatus } = req.body;
+  const { title, slug, category, summary, content, coverImage, seoTitle, seoDescription, isPublished, publishedAt, author, sourceName, sourceUrl, sourceCountry, sourcePeriod, pubStatus, translations } = req.body;
   if (!title || !slug) return res.status(400).json({ error: 'title and slug are required' });
   if (category && !ARTICLE_CATEGORIES.includes(category)) return res.status(400).json({ error: `category must be one of: ${ARTICLE_CATEGORIES.join(', ')}` });
   const existing = azexbuyDb.prepare('SELECT id FROM azexbuy_articles WHERE slug = ?').get(slug);
@@ -2292,8 +2303,9 @@ app.post('/api/azexbuy/admin/articles', requireAuth, (req: Request, res: Respons
   const id = `art-${Date.now()}`;
   const now = new Date().toISOString();
   const pubAt = isPublished ? (publishedAt || now) : null;
-  azexbuyDb.prepare(`INSERT INTO azexbuy_articles (id, created_at, updated_at, title, slug, category, summary, content, cover_image, seo_title, seo_description, is_published, published_at, author, source_name, source_url, source_country, source_period, pub_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(id, now, now, title.trim(), slug.trim().toLowerCase(), category || 'Export Guides', summary || null, content || null, coverImage || null, seoTitle || null, seoDescription || null, isPublished ? 1 : 0, pubAt, author || 'AZEXBUY', sourceName || null, sourceUrl || null, sourceCountry || null, sourcePeriod || null, pubStatus || (isPublished ? 'published' : 'draft'));
+  const translationsJson = translations && typeof translations === 'object' ? JSON.stringify(translations) : '';
+  azexbuyDb.prepare(`INSERT INTO azexbuy_articles (id, created_at, updated_at, title, slug, category, summary, content, cover_image, seo_title, seo_description, is_published, published_at, author, source_name, source_url, source_country, source_period, pub_status, translations) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(id, now, now, title.trim(), slug.trim().toLowerCase(), category || 'Export Guides', summary || null, content || null, coverImage || null, seoTitle || null, seoDescription || null, isPublished ? 1 : 0, pubAt, author || 'AZEXBUY', sourceName || null, sourceUrl || null, sourceCountry || null, sourcePeriod || null, pubStatus || (isPublished ? 'published' : 'draft'), translationsJson);
   // BUG-5 fix: invalidate list caches on article creation
   azDel('azexbuy:articles:all:20:0');
   for (const cat of ARTICLE_CATEGORIES) azDel(`azexbuy:articles:${cat}:20:0`);
@@ -2312,6 +2324,10 @@ app.patch('/api/azexbuy/admin/articles/:id', requireAuth, (req: Request, res: Re
   for (const f of textFields) {
     const [jsKey, dbCol] = f.includes(':') ? f.split(':') : [f, f];
     if (req.body[jsKey] !== undefined) azexbuyDb.prepare(`UPDATE azexbuy_articles SET ${dbCol} = ? WHERE id = ?`).run(req.body[jsKey], req.params.id);
+  }
+  if (req.body.translations !== undefined) {
+    const trJson = typeof req.body.translations === 'string' ? req.body.translations : JSON.stringify(req.body.translations || {});
+    azexbuyDb.prepare('UPDATE azexbuy_articles SET translations = ? WHERE id = ?').run(trJson, req.params.id);
   }
   if (req.body.isPublished !== undefined) {
     azexbuyDb.prepare('UPDATE azexbuy_articles SET is_published = ? WHERE id = ?').run(req.body.isPublished ? 1 : 0, req.params.id);

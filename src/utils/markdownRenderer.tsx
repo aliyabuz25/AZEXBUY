@@ -1,18 +1,26 @@
 import React from 'react';
 
+const SCEDITOR_SIZE_MAP: Record<string, string> = {
+  '1': '11px',
+  '2': '13px',
+  '3': '15px',
+  '4': '18px',
+  '5': '22px',
+  '6': '28px',
+  '7': '34px',
+};
+
+function cleanStrayBBCode(str: string): string {
+  return str
+    .replace(/\[\/\]/g, '')
+    .replace(/\[\/?(?:b|i|u|s|size|font|color|left|center|right|justify|ul|ol|li|list|quote|code|url|img|table|tr|td|th|h1|h2|h3|h4|hr|spoiler)(?:=[^\]]*)?\]/gi, '');
+}
+
 // ─── Inline Token Parser ─────────────────────────────────────────────────────
 export function parseInlineText(text: string): React.ReactNode[] {
   if (!text) return [];
 
-  // Match:
-  // [url=href]label[/url] or [url]href[/url] or [label](href)
-  // [color=c]text[/color]
-  // **bold** or [b]bold[/b]
-  // *italic* or _italic_ or [i]italic[/i]
-  // [u]underline[/u]
-  // [s]strike[/s]
-  // `code` or [code]code[/code]
-  const tokenRegex = /(\[url=[^\]]+\][\s\S]*?\[\/url\]|\[url\][\s\S]*?\[\/url\]|\[[^\]]+\]\([^\)]+\)|\[color=[^\]]+\][\s\S]*?\[\/color\]|\*\*[^*]+\*\*|\[b\][\s\S]*?\[\/b\]|\*[^*\n]+\*|_[^_\n]+_|\[i\][\s\S]*?\[\/i\]|\[u\][\s\S]*?\[\/u\]|\[s\][\s\S]*?\[\/s\]|`[^`]+`|\[code\][\s\S]*?\[\/code\])/g;
+  const tokenRegex = /(\[url=[^\]]+\][\s\S]*?\[\/url\]|\[url\][\s\S]*?\[\/url\]|\[[^\]]+\]\([^\)]+\)|\[color=[^\]]+\][\s\S]*?\[\/color\]|\[size=[^\]]+\][\s\S]*?\[\/size\]|\[font=[^\]]+\][\s\S]*?\[\/font\]|\[img(?:=[^\]]+)?\][\s\S]*?\[\/img\]|\*\*[^*]+\*\*|\[b\][\s\S]*?\[\/b\]|\*[^*\n]+\*|_[^_\n]+_|\[i\][\s\S]*?\[\/i\]|\[u\][\s\S]*?\[\/u\]|\[s\][\s\S]*?\[\/s\]|`[^`]+`|\[code\][\s\S]*?\[\/code\])/gi;
 
   const parts = text.split(tokenRegex);
   return parts.map((part, idx) => {
@@ -57,7 +65,36 @@ export function parseInlineText(text: string): React.ReactNode[] {
     // [color=c]text[/color]
     const colorMatch = part.match(/^\[color=([^\]]+)\]([\s\S]*)\[\/color\]$/i);
     if (colorMatch) {
-      return <span key={idx} style={{ color: colorMatch[1] }}>{parseInlineText(colorMatch[2])}</span>;
+      return <span key={idx} style={{ color: colorMatch[1].replace(/['"]/g, '') }}>{parseInlineText(colorMatch[2])}</span>;
+    }
+
+    // [size=s]text[/size] (SCEditor 1-7 or px)
+    const sizeMatch = part.match(/^\[size=([^\]]+)\]([\s\S]*)\[\/size\]$/i);
+    if (sizeMatch) {
+      const rawSize = sizeMatch[1].replace(/['"]/g, '').trim();
+      const fontSize = SCEDITOR_SIZE_MAP[rawSize] || (/^\d+$/.test(rawSize) ? `${rawSize}px` : rawSize);
+      return <span key={idx} style={{ fontSize, lineHeight: 1.4 }}>{parseInlineText(sizeMatch[2])}</span>;
+    }
+
+    // [font=f]text[/font]
+    const fontMatch = part.match(/^\[font=([^\]]+)\]([\s\S]*)\[\/font\]$/i);
+    if (fontMatch) {
+      return <span key={idx}>{parseInlineText(fontMatch[2])}</span>;
+    }
+
+    // [img]url[/img]
+    const imgMatch = part.match(/^\[img(?:=[^\]]+)?\]([\s\S]*)\[\/img\]$/i);
+    if (imgMatch) {
+      const src = imgMatch[1].trim();
+      return (
+        <img
+          key={idx}
+          src={src}
+          alt=""
+          loading="lazy"
+          className="my-4 rounded-xl max-w-full h-auto mx-auto block shadow-sm"
+        />
+      );
     }
 
     // [url=href]label[/url]
@@ -90,7 +127,9 @@ export function parseInlineText(text: string): React.ReactNode[] {
       );
     }
 
-    return <span key={idx}>{part}</span>;
+    const cleaned = cleanStrayBBCode(part);
+    if (!cleaned) return null;
+    return <span key={idx}>{cleaned}</span>;
   });
 }
 
@@ -105,11 +144,32 @@ interface Block {
 export function parseMarkdownBlocks(rawText: string): Block[] {
   if (!rawText) return [];
 
-  // Normalize Windows newlines & break accidental inline list items:
-  // e.g. "includes: * Item 1 * Item 2" -> "includes:\n* Item 1\n* Item 2"
+  // Pre-normalize BBCode block constructs (SCEditor & standard BBCode) into clean Markdown lines
   const normalized = rawText
     .replace(/\r\n/g, '\n')
     .replace(/\r/g, '\n')
+    // Strip stray empty closing tags like [/]
+    .replace(/\[\/\]/g, '')
+    // Convert [quote=Author]...[/quote] and [quote]...[/quote] to > blockquotes
+    .replace(/\[quote=([^\]]+)\]([\s\S]*?)\[\/quote\]/gi, (_m, author, inner) =>
+      `\n> **${author}:** ${String(inner).trim().replace(/\n/g, '\n> ')}\n`)
+    .replace(/\[quote\]([\s\S]*?)\[\/quote\]/gi, (_m, inner) =>
+      `\n> ${String(inner).trim().replace(/\n/g, '\n> ')}\n`)
+    // Convert [ul][li]...[/li][/ul] and [list][*]...[/list] to bullet lists
+    .replace(/\[ul\]([\s\S]*?)\[\/ul\]/gi, (_m, inner) =>
+      '\n' + String(inner).replace(/\[li\]([\s\S]*?)\[\/li\]/gi, (_im, li) => `- ${String(li).trim()}\n`) + '\n')
+    .replace(/\[ol\]([\s\S]*?)\[\/ol\]/gi, (_m, inner) => {
+      let n = 0;
+      return '\n' + String(inner).replace(/\[li\]([\s\S]*?)\[\/li\]/gi, (_im, li) => `${++n}. ${String(li).trim()}\n`) + '\n';
+    })
+    .replace(/\[list=1\]([\s\S]*?)\[\/list\]/gi, (_m, inner) => {
+      let n = 0;
+      return '\n' + String(inner).split(/\[\*\]/).map((s: string) => s.trim()).filter(Boolean).map((s: string) => `${++n}. ${s}`).join('\n') + '\n';
+    })
+    .replace(/\[list\]([\s\S]*?)\[\/list\]/gi, (_m, inner) =>
+      '\n' + String(inner).split(/\[\*\]/).map((s: string) => s.trim()).filter(Boolean).map((s: string) => `- ${s}`).join('\n') + '\n')
+    // Unwrap alignment wrappers ([center], [left], [right], [justify]) into clean paragraphs
+    .replace(/\[\/?(?:center|left|right|justify)\]/gi, '\n')
     // If a list item marker "* " or "- " appears after a sentence or colon, ensure newline
     .replace(/([^\n])\s+(\*|\-)\s+/g, '$1\n$2 ');
 

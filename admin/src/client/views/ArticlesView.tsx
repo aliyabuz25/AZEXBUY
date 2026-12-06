@@ -48,10 +48,14 @@ const Empty: React.FC<{ message: string }> = ({ message }) => (
   </div>
 );
 
+const ARTICLE_LANGS = ['AZ', 'EN', 'TR', 'RU', 'AR', 'ES'] as const;
+type ArticleLang = typeof ARTICLE_LANGS[number];
+
 const BLANK_ARTICLE = {
   title: '', slug: '', category: 'Export Guides', summary: '', content: '',
   coverImage: '', seoTitle: '', seoDescription: '', isPublished: false, author: 'AZEXBUY',
   sourceName: '', sourceUrl: '', sourceCountry: '', sourcePeriod: '', pubStatus: 'draft',
+  translations: {} as Record<string, { title?: string; summary?: string; content?: string }>,
 };
 
 // ─── Inline field helper ──────────────────────────────────────────────────────
@@ -79,6 +83,40 @@ export const ArticlesView: React.FC<ArticlesViewProps> = () => {
   const [uploading, setUploading] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [newArt, setNewArt] = useState({ ...BLANK_ARTICLE });
+  const [newLang, setNewLang] = useState<ArticleLang>('AZ');
+  const [editLang, setEditLang] = useState<ArticleLang>('AZ');
+
+  const getLangField = (obj: any, lang: ArticleLang, field: 'title' | 'summary' | 'content') => {
+    if (lang === 'AZ') return obj?.translations?.AZ?.[field] ?? obj?.[field] ?? '';
+    return obj?.translations?.[lang]?.[field] ?? '';
+  };
+
+  const setLangField = (
+    setter: React.Dispatch<React.SetStateAction<any>>,
+    lang: ArticleLang,
+    field: 'title' | 'summary' | 'content',
+    val: string,
+    autoSlug = false
+  ) => {
+    setter((prev: any) => {
+      const nextTr = {
+        ...(prev.translations || {}),
+        [lang]: {
+          ...(prev.translations?.[lang] || {}),
+          [field]: val,
+        },
+      };
+      const next: any = { ...prev, translations: nextTr };
+      if (lang === 'AZ') {
+        next[field] = val;
+        if (autoSlug && field === 'title') next.slug = slugify(val);
+      } else if (!prev[field] && val) {
+        next[field] = val;
+        if (autoSlug && field === 'title' && !prev.slug) next.slug = slugify(val);
+      }
+      return next;
+    });
+  };
   const [filterCat, setFilterCat] = useState('');
   const [filterPub, setFilterPub] = useState<'all' | 'published' | 'draft'>('all');
   // preview mode for expanded-but-not-editing view
@@ -199,12 +237,34 @@ export const ArticlesView: React.FC<ArticlesViewProps> = () => {
       {/* ── New Article Form ── */}
       {showNew && (
         <div className="bg-blue-50 border border-blue-200 rounded p-4 space-y-3">
-          <h3 className="text-xs font-bold text-blue-800">Yeni Məqalə</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-bold text-blue-800">Yeni Məqalə (6 Dildə Yayım)</h3>
+            <div className="flex items-center gap-1">
+              {ARTICLE_LANGS.map(l => {
+                const hasData = Boolean(getLangField(newArt, l, 'title') || getLangField(newArt, l, 'content'));
+                return (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => setNewLang(l)}
+                    className={`px-2.5 py-1 text-[11px] font-bold rounded border cursor-pointer flex items-center gap-1 transition-colors ${
+                      newLang === l
+                        ? 'bg-[#0f3156] text-white border-[#0f3156]'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span>{l}</span>
+                    {hasData && <span className={`w-1.5 h-1.5 rounded-full ${newLang === l ? 'bg-emerald-300' : 'bg-emerald-500'}`} />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Field label="Başlıq *">
-              <input value={newArt.title}
-                onChange={e => setNewArt(v => ({ ...v, title: e.target.value, slug: slugify(e.target.value) }))}
-                className={inputCls} placeholder="Məqalə başlığı" />
+            <Field label={`Başlıq (${newLang}) *`}>
+              <input value={getLangField(newArt, newLang, 'title')}
+                onChange={e => setLangField(setNewArt, newLang, 'title', e.target.value, true)}
+                className={inputCls} placeholder={`Məqalə başlığı (${newLang})`} />
             </Field>
             <Field label="Slug *">
               <input value={newArt.slug}
@@ -241,9 +301,10 @@ export const ArticlesView: React.FC<ArticlesViewProps> = () => {
                 </div>
               )}
             </Field>
-            <Field label="Xülasə" col>
-              <textarea value={newArt.summary} onChange={e => setNewArt(v => ({ ...v, summary: e.target.value }))}
-                rows={2} className="w-full text-xs border border-slate-200 px-2.5 py-1.5 rounded-sm focus:outline-none focus:border-[#0f3156] resize-none" />
+            <Field label={`Xülasə (${newLang})`} col>
+              <textarea value={getLangField(newArt, newLang, 'summary')}
+                onChange={e => setLangField(setNewArt, newLang, 'summary', e.target.value)}
+                rows={2} className="w-full text-xs border border-slate-200 px-2.5 py-1.5 rounded-sm focus:outline-none focus:border-[#0f3156] resize-none bg-white" />
             </Field>
             <Field label="Müəllif">
               <input value={newArt.author} onChange={e => setNewArt(v => ({ ...v, author: e.target.value }))}
@@ -288,12 +349,12 @@ export const ArticlesView: React.FC<ArticlesViewProps> = () => {
           {/* BBCode Editor for content */}
           <div>
             <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
-              Məzmun (BBCode)
+              Məzmun ({newLang} · BBCode)
             </label>
             <BBCodeEditor
-              value={newArt.content}
-              onChange={v => setNewArt(prev => ({ ...prev, content: v }))}
-              placeholder="Məqalə məzmununu BBCode ilə yazın..."
+              value={getLangField(newArt, newLang, 'content')}
+              onChange={v => setLangField(setNewArt, newLang, 'content', v)}
+              placeholder={`Məqalə məzmununu yazın (${newLang})...`}
               minHeight={280}
             />
           </div>
@@ -386,10 +447,33 @@ export const ArticlesView: React.FC<ArticlesViewProps> = () => {
               {editingId === art.id ? (
                 /* ── EDIT MODE ── */
                 <>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                    <span className="text-[11px] font-bold text-slate-600 uppercase">Dil seçimi (6 Dildə Redaktə):</span>
+                    <div className="flex items-center gap-1">
+                      {ARTICLE_LANGS.map(l => {
+                        const hasData = Boolean(getLangField(editData, l, 'title') || getLangField(editData, l, 'content'));
+                        return (
+                          <button
+                            key={l}
+                            type="button"
+                            onClick={() => setEditLang(l)}
+                            className={`px-2.5 py-1 text-[11px] font-bold rounded border cursor-pointer flex items-center gap-1 transition-colors ${
+                              editLang === l
+                                ? 'bg-[#0f3156] text-white border-[#0f3156]'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            <span>{l}</span>
+                            {hasData && <span className={`w-1.5 h-1.5 rounded-full ${editLang === l ? 'bg-emerald-300' : 'bg-emerald-500'}`} />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <Field label="Başlıq">
-                      <input value={editData.title || ''}
-                        onChange={e => setEditData((v: any) => ({ ...v, title: e.target.value }))}
+                    <Field label={`Başlıq (${editLang})`}>
+                      <input value={getLangField(editData, editLang, 'title')}
+                        onChange={e => setLangField(setEditData, editLang, 'title', e.target.value)}
                         className={inputCls} />
                     </Field>
                     <Field label="Slug">
@@ -429,10 +513,10 @@ export const ArticlesView: React.FC<ArticlesViewProps> = () => {
                         </div>
                       )}
                     </Field>
-                    <Field label="Xülasə" col>
-                      <textarea value={editData.summary || ''}
-                        onChange={e => setEditData((v: any) => ({ ...v, summary: e.target.value }))}
-                        rows={2} className="w-full text-xs border border-slate-200 px-2.5 py-1.5 rounded-sm focus:outline-none focus:border-[#0f3156] resize-none" />
+                    <Field label={`Xülasə (${editLang})`} col>
+                      <textarea value={getLangField(editData, editLang, 'summary')}
+                        onChange={e => setLangField(setEditData, editLang, 'summary', e.target.value)}
+                        rows={2} className="w-full text-xs border border-slate-200 px-2.5 py-1.5 rounded-sm focus:outline-none focus:border-[#0f3156] resize-none bg-white" />
                     </Field>
                     <Field label="SEO Başlığı">
                       <input value={editData.seoTitle || ''}
@@ -479,12 +563,12 @@ export const ArticlesView: React.FC<ArticlesViewProps> = () => {
                   {/* BBCode Editor */}
                   <div>
                     <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
-                      Məzmun (BBCode Editoru)
+                      Məzmun ({editLang} · BBCode Editoru)
                     </label>
                     <BBCodeEditor
-                      value={editData.content || ''}
-                      onChange={v => setEditData((prev: any) => ({ ...prev, content: v }))}
-                      placeholder="Məzmun..."
+                      value={getLangField(editData, editLang, 'content')}
+                      onChange={v => setLangField(setEditData, editLang, 'content', v)}
+                      placeholder={`Məzmun (${editLang})...`}
                       minHeight={320}
                     />
                   </div>

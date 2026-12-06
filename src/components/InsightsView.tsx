@@ -22,6 +22,14 @@ interface AzArticle {
   viewCount: number;
   seoTitle?: string;
   seoDescription?: string;
+  translations?: Record<string, { title?: string; summary?: string; content?: string }>;
+}
+
+function getArticleText(art: AzArticle | null | undefined, field: 'title' | 'summary' | 'content', locale: Locale): string {
+  if (!art) return '';
+  const tr = art.translations?.[locale]?.[field];
+  if (tr && tr.trim()) return tr;
+  return art[field] || '';
 }
 
 // ─── Filter labels ────────────────────────────────────────────────────────────
@@ -57,7 +65,7 @@ function readingMins(text: string): number {
 }
 
 function stripBBCode(t: string) {
-  return (t || '').replace(/\[\/?\w+[^\]]*\]/g, '').trim();
+  return (t || '').replace(/\[\/?[^\]]*\]/g, '').trim();
 }
 
 function exc(text: string, max = 110) {
@@ -493,30 +501,40 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ locale, onNavigateHo
 
   const handleBack = () => { setSelectedArticle(null); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
+  const localizeArt = (a: AzArticle): AzArticle => ({
+    ...a,
+    title: getArticleText(a, 'title', locale),
+    summary: getArticleText(a, 'summary', locale),
+    content: getArticleText(a, 'content', locale),
+  });
+
+  const locArticles = articles.map(localizeArt);
+  const locFeatured = featured ? localizeArt(featured) : null;
+
   // Filter
   const catFilter = FILTER_MAP[activeFilter];
-  const filtered = articles.filter(a => {
+  const filtered = locArticles.filter(a => {
     const mc = !catFilter || a.category === catFilter;
     const q = searchQuery.trim().toLowerCase();
     const ms = !q || a.title.toLowerCase().includes(q) || (a.summary || '').toLowerCase().includes(q);
     return mc && ms;
   });
 
-  const showFeaturedHero = activeFilter === 'All' && !searchQuery && !!featured;
+  const showFeaturedHero = activeFilter === 'All' && !searchQuery && !!locFeatured;
   // Right: 4 stacked side articles (excluding featured)
   const sideArticles = showFeaturedHero
-    ? filtered.filter(a => a.id !== featured!.id).slice(0, 4)
+    ? filtered.filter(a => a.id !== locFeatured!.id).slice(0, 4)
     : [];
   // Grid: remaining after featured + side
-  const usedIds = new Set([...(showFeaturedHero ? [featured!.id] : []), ...sideArticles.map(a => a.id)]);
+  const usedIds = new Set([...(showFeaturedHero ? [locFeatured!.id] : []), ...sideArticles.map(a => a.id)]);
   const gridArticles = filtered.filter(a => !usedIds.has(a.id));
   const visibleGrid = gridArticles.slice(0, visibleCount);
 
   if (selectedArticle) {
     return (
       <>
-        <ArticleDetail article={selectedArticle} onBack={handleBack} onShare={setShareTarget} />
-        {shareTarget && <ShareModal article={shareTarget} onClose={() => setShareTarget(null)} />}
+        <ArticleDetail article={localizeArt(selectedArticle)} onBack={handleBack} onShare={setShareTarget} />
+        {shareTarget && <ShareModal article={localizeArt(shareTarget)} onClose={() => setShareTarget(null)} />}
       </>
     );
   }
@@ -652,7 +670,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ locale, onNavigateHo
                 <div className="flex flex-col lg:flex-row" style={{ gap: '18px', marginBottom: '36px' }}>
                   {/* LEFT — full width on mobile, 52% on desktop */}
                   <div className="w-full lg:w-[52%] lg:flex-shrink-0">
-                    <FeaturedCard article={featured!} onRead={handleRead} onShare={setShareTarget} />
+                    <FeaturedCard article={locFeatured!} onRead={handleRead} onShare={setShareTarget} />
                   </div>
                   {/* RIGHT — 4 stacked side cards (smooth vertical flow) */}
                   {sideArticles.length > 0 && (
