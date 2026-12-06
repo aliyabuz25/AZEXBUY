@@ -162,7 +162,14 @@ const ShareModal: React.FC<{ article: AzArticle; onClose: () => void }> = ({ art
   );
 };
 
-const ARTICLE_DETAIL_LANGS = ['AZ', 'EN', 'TR', 'RU', 'AR', 'ES'] as const;
+const ARTICLE_DETAIL_LANGS = [
+  { code: 'AZ', label: 'Azərbaycan' },
+  { code: 'EN', label: 'English' },
+  { code: 'TR', label: 'Türkçe' },
+  { code: 'RU', label: 'Русский' },
+  { code: 'AR', label: 'العربية' },
+  { code: 'ES', label: 'Español' },
+] as const;
 
 // ─── Article Detail ───────────────────────────────────────────────────────────
 const ArticleDetail: React.FC<{
@@ -172,12 +179,25 @@ const ArticleDetail: React.FC<{
   onShare: (a: AzArticle) => void;
 }> = ({ article, initialLang, onBack, onShare }) => {
   const [postLang, setPostLang] = useState<string>(initialLang || 'AZ');
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const langMenuRef = useRef<HTMLDivElement>(null);
   const [liveTranslations, setLiveTranslations] = useState<Record<string, { title?: string; summary?: string; content?: string }>>(
     () => article.translations || {}
   );
   const [translating, setTranslating] = useState(false);
 
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (langMenuRef.current && !langMenuRef.current.contains(e.target as Node)) {
+        setLangMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
   const selectPostLang = async (lang: string) => {
+    setLangMenuOpen(false);
     setPostLang(lang);
     if (lang === 'AZ') return;
     const existing = liveTranslations[lang];
@@ -239,25 +259,60 @@ const ArticleDetail: React.FC<{
               <span style={{ color: '#E8EAE3', flexShrink: 0 }}>/</span>
               <span className="truncate" style={{ color: '#17231D', fontWeight: 600, minWidth: 0 }}>{activeTitle}</span>
             </div>
-            <div className="flex items-center gap-1 shrink-0">
-              {translating && (
-                <i className="fa-solid fa-spinner fa-spin mr-1" style={{ fontSize: '11px', color: '#00B58D' }}></i>
-              )}
-              {ARTICLE_DETAIL_LANGS.map(l => (
-                <button
-                  key={l}
-                  type="button"
-                  onClick={() => selectPostLang(l)}
-                  disabled={translating}
-                  className="px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-colors"
-                  style={{
-                    backgroundColor: postLang === l ? '#00243E' : '#F3F4F6',
-                    color: postLang === l ? '#fff' : '#4B5563',
-                  }}
-                >
-                  {l}
-                </button>
-              ))}
+            <div ref={langMenuRef} className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setLangMenuOpen(v => !v)}
+                disabled={translating}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition-all duration-200 border"
+                style={{
+                  backgroundColor: '#fff',
+                  borderColor: langMenuOpen ? '#00243E' : '#E8EAE3',
+                  color: '#00243E',
+                }}
+              >
+                {translating ? (
+                  <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '11px', color: '#00B58D' }}></i>
+                ) : (
+                  <i className="fa-solid fa-globe" style={{ fontSize: '11px', color: '#00B58D' }}></i>
+                )}
+                <span>{ARTICLE_DETAIL_LANGS.find(l => l.code === postLang)?.label || postLang}</span>
+                <i
+                  className="fa-solid fa-chevron-down transition-transform duration-200"
+                  style={{ fontSize: '9px', transform: langMenuOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                ></i>
+              </button>
+              <div
+                className="absolute right-0 mt-1.5 w-40 rounded-xl bg-white border shadow-lg overflow-hidden transition-all duration-200 origin-top-right z-40"
+                style={{
+                  borderColor: '#E8EAE3',
+                  opacity: langMenuOpen ? 1 : 0,
+                  transform: langMenuOpen ? 'translateY(0) scale(1)' : 'translateY(-6px) scale(0.96)',
+                  pointerEvents: langMenuOpen ? 'auto' : 'none',
+                }}
+              >
+                {ARTICLE_DETAIL_LANGS.map(l => {
+                  const active = postLang === l.code;
+                  return (
+                    <button
+                      key={l.code}
+                      type="button"
+                      onClick={() => selectPostLang(l.code)}
+                      className="w-full px-3 py-2 text-left text-[12px] flex items-center justify-between cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor: active ? '#f0fbf7' : 'transparent',
+                        color: active ? '#00243E' : '#374151',
+                        fontWeight: active ? 700 : 500,
+                      }}
+                      onMouseEnter={e => { if (!active) (e.currentTarget as HTMLElement).style.backgroundColor = '#F8F8F3'; }}
+                      onMouseLeave={e => { if (!active) (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
+                    >
+                      <span>{l.label}</span>
+                      <span className="text-[10px] font-bold" style={{ color: active ? '#00B58D' : '#9CA3AF' }}>{l.code}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
