@@ -125,15 +125,20 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = () => {
 
   // ─── Category CRUD ────────────────────────────────────────────────────────
   const handleCreateCat = async () => {
-    if (!newCat.name.EN?.trim() && !newCat.name.AZ?.trim()) return;
-    const catToCreate = { ...newCat, slug: newCat.slug || (newCat.name.EN || newCat.name.AZ || '').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') };
+    const anyName = Object.values(newCat.name || {}).map(v => String(v || '').trim()).find(Boolean) || '';
+    if (!anyName) {
+      alert('Zəhmət olmasa ən azı bir dildə kateqoriya adı daxil edin.');
+      return;
+    }
+    const baseSlug = (newCat.slug || slugify(newCat.name.EN || newCat.name.AZ || anyName) || `cat-${Date.now()}`).trim();
+    const catToCreate = { ...newCat, slug: baseSlug };
     setSaving(true);
     try {
       const r = await authFetch('/api/azexbuy/categories', {
         method: 'POST', body: JSON.stringify(catToCreate),
       });
       if (r.ok) { setShowNewCat(false); setNewCat({ name: blankML(), slug: '', description: blankML(), imageUrl: '', sortOrder: 0 }); loadCategories(); showSaved(); }
-      else { const e = await r.json(); alert(e.error || 'Xəta'); }
+      else { const e = await r.json().catch(() => ({})); alert(e.error || `Xəta: ${r.status}`); }
     } finally { setSaving(false); }
   };
 

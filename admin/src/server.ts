@@ -1850,35 +1850,53 @@ app.get('/api/azexbuy/categories', async (_req: Request, res: Response) => {
 });
 
 app.post('/api/azexbuy/categories', requireAuth, (req: Request, res: Response) => {
-  const { name, slug, description, imageUrl, sortOrder } = req.body;
-  const rawName = name;
-  const nameStr = typeof rawName === 'string' ? rawName.trim() : (rawName?.AZ || rawName?.EN || rawName?.TR || Object.values(rawName || {})[0] || '');
-  if (!nameStr || !slug) return res.status(400).json({ error: 'name and slug are required' });
-  const existing = azexbuyDb.prepare('SELECT id FROM azexbuy_categories WHERE slug = ?').get(slug);
-  if (existing) return res.status(409).json({ error: 'Slug already exists' });
-  const id = `cat-${Date.now()}`;
-  const storedName = typeof rawName === 'object' ? JSON.stringify(rawName) : nameStr;
-  azexbuyDb.prepare('INSERT INTO azexbuy_categories (id, created_at, name, slug, description, image_url, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, 1)')
-    .run(id, new Date().toISOString(), storedName, slug.trim().toLowerCase(), description || null, imageUrl || null, sortOrder || 0);
-  azDel('azexbuy:categories');
-  res.status(201).json({ success: true, id });
+  try {
+    const { name, slug, description, imageUrl, sortOrder } = req.body;
+    const rawName = name;
+    const nameStr = typeof rawName === 'string'
+      ? rawName.trim()
+      : String(rawName?.AZ || rawName?.EN || rawName?.TR || Object.values(rawName || {}).find((v: any) => String(v || '').trim()) || '').trim();
+    if (!nameStr) return res.status(400).json({ error: 'Kateqoriya adı daxil edilməlidir' });
+    const rawSlug = String(slug || '').trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+    const finalSlug = rawSlug || `cat-${Date.now()}`;
+    const existing = azexbuyDb.prepare('SELECT id FROM azexbuy_categories WHERE slug = ?').get(finalSlug);
+    if (existing) return res.status(409).json({ error: 'Bu slug artıq mövcuddur' });
+    const id = `cat-${Date.now()}`;
+    const storedName = typeof rawName === 'object' && rawName !== null ? JSON.stringify(rawName) : nameStr;
+    const storedDesc = typeof description === 'object' && description !== null ? JSON.stringify(description) : (description || null);
+    azexbuyDb.prepare('INSERT INTO azexbuy_categories (id, created_at, name, slug, description, image_url, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, 1)')
+      .run(id, new Date().toISOString(), storedName, finalSlug, storedDesc, imageUrl || null, Number(sortOrder) || 0);
+    azDel('azexbuy:categories');
+    res.status(201).json({ success: true, id, slug: finalSlug });
+  } catch (err: any) {
+    res.status(500).json({ error: err?.message || 'Kateqoriya yaradıla bilmədi' });
+  }
 });
 
 app.patch('/api/azexbuy/categories/:id', requireAuth, (req: Request, res: Response) => {
-  const { name, slug, description, imageUrl, sortOrder, isActive } = req.body;
-  const cat = azexbuyDb.prepare('SELECT id FROM azexbuy_categories WHERE id = ?').get(req.params.id);
-  if (!cat) return res.status(404).json({ error: 'Category not found' });
-  if (name !== undefined) {
-    const storedName = typeof name === 'object' ? JSON.stringify(name) : String(name);
-    azexbuyDb.prepare('UPDATE azexbuy_categories SET name = ? WHERE id = ?').run(storedName, req.params.id);
+  try {
+    const { name, slug, description, imageUrl, sortOrder, isActive } = req.body;
+    const cat = azexbuyDb.prepare('SELECT id FROM azexbuy_categories WHERE id = ?').get(req.params.id);
+    if (!cat) return res.status(404).json({ error: 'Category not found' });
+    if (name !== undefined) {
+      const storedName = typeof name === 'object' && name !== null ? JSON.stringify(name) : String(name);
+      azexbuyDb.prepare('UPDATE azexbuy_categories SET name = ? WHERE id = ?').run(storedName, req.params.id);
+    }
+    if (slug !== undefined && String(slug).trim()) {
+      azexbuyDb.prepare('UPDATE azexbuy_categories SET slug = ? WHERE id = ?').run(String(slug).toLowerCase().trim(), req.params.id);
+    }
+    if (description !== undefined) {
+      const storedDesc = typeof description === 'object' && description !== null ? JSON.stringify(description) : (description || null);
+      azexbuyDb.prepare('UPDATE azexbuy_categories SET description = ? WHERE id = ?').run(storedDesc, req.params.id);
+    }
+    if (imageUrl !== undefined) azexbuyDb.prepare('UPDATE azexbuy_categories SET image_url = ? WHERE id = ?').run(imageUrl || null, req.params.id);
+    if (sortOrder !== undefined) azexbuyDb.prepare('UPDATE azexbuy_categories SET sort_order = ? WHERE id = ?').run(Number(sortOrder) || 0, req.params.id);
+    if (isActive !== undefined) azexbuyDb.prepare('UPDATE azexbuy_categories SET is_active = ? WHERE id = ?').run(isActive ? 1 : 0, req.params.id);
+    azDel('azexbuy:categories');
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: err?.message || 'Kateqoriya yenilənə bilmədi' });
   }
-  if (slug !== undefined) azexbuyDb.prepare('UPDATE azexbuy_categories SET slug = ? WHERE id = ?').run(slug.toLowerCase().trim(), req.params.id);
-  if (description !== undefined) azexbuyDb.prepare('UPDATE azexbuy_categories SET description = ? WHERE id = ?').run(description, req.params.id);
-  if (imageUrl !== undefined) azexbuyDb.prepare('UPDATE azexbuy_categories SET image_url = ? WHERE id = ?').run(imageUrl, req.params.id);
-  if (sortOrder !== undefined) azexbuyDb.prepare('UPDATE azexbuy_categories SET sort_order = ? WHERE id = ?').run(sortOrder, req.params.id);
-  if (isActive !== undefined) azexbuyDb.prepare('UPDATE azexbuy_categories SET is_active = ? WHERE id = ?').run(isActive ? 1 : 0, req.params.id);
-  azDel('azexbuy:categories');
-  res.json({ success: true });
 });
 
 app.delete('/api/azexbuy/categories/:id', requireAuth, (req: Request, res: Response) => {
