@@ -2399,6 +2399,36 @@ app.post('/api/azexbuy/admin/articles/translate', requireAuth, async (req: Reque
   }
 });
 
+// Public in-post free translation endpoint (cached in memory per article+lang)
+const publicArticleTrCache = new Map<string, { title: string; summary: string; content: string }>();
+app.post('/api/azexbuy/articles/translate', async (req: Request, res: Response) => {
+  try {
+    const { id = '', title = '', summary = '', content = '', sourceLang = 'AZ', targetLang = 'EN' } = req.body || {};
+    const tl = String(targetLang || 'EN').toUpperCase();
+    const sl = String(sourceLang || 'AZ').toUpperCase();
+    if (!['AZ', 'EN', 'TR', 'RU', 'AR', 'ES'].includes(tl)) {
+      return res.status(400).json({ error: 'Unsupported language' });
+    }
+    if (tl === sl) {
+      return res.json({ success: true, translation: { title, summary, content } });
+    }
+    const cacheKey = id ? `${id}:${tl}` : '';
+    if (cacheKey && publicArticleTrCache.has(cacheKey)) {
+      return res.json({ success: true, translation: publicArticleTrCache.get(cacheKey) });
+    }
+    const [tTitle, tSummary, tContent] = await Promise.all([
+      translateFreeText(title, sl, tl),
+      translateFreeText(summary, sl, tl),
+      translateFreeText(content, sl, tl),
+    ]);
+    const translation = { title: tTitle, summary: tSummary, content: tContent };
+    if (cacheKey) publicArticleTrCache.set(cacheKey, translation);
+    res.json({ success: true, translation });
+  } catch (e: any) {
+    res.status(500).json({ error: e.message || 'Translation failed' });
+  }
+});
+
 app.get('/api/azexbuy/admin/articles', requireAuth, async (_req: Request, res: Response) => {
   const rows = azexbuyDb.prepare('SELECT * FROM azexbuy_articles ORDER BY created_at DESC').all() as any[];
   res.json(rows.map(mapArticle));

@@ -162,27 +162,103 @@ const ShareModal: React.FC<{ article: AzArticle; onClose: () => void }> = ({ art
   );
 };
 
+const ARTICLE_DETAIL_LANGS = ['AZ', 'EN', 'TR', 'RU', 'AR', 'ES'] as const;
+
 // ─── Article Detail ───────────────────────────────────────────────────────────
 const ArticleDetail: React.FC<{
   article: AzArticle;
+  initialLang: string;
   onBack: () => void;
   onShare: (a: AzArticle) => void;
-}> = ({ article, onBack, onShare }) => {
-  const mins = readingMins(article.content || article.summary || '');
+}> = ({ article, initialLang, onBack, onShare }) => {
+  const [postLang, setPostLang] = useState<string>(initialLang || 'AZ');
+  const [liveTranslations, setLiveTranslations] = useState<Record<string, { title?: string; summary?: string; content?: string }>>(
+    () => article.translations || {}
+  );
+  const [translating, setTranslating] = useState(false);
+
+  const selectPostLang = async (lang: string) => {
+    setPostLang(lang);
+    if (lang === 'AZ') return;
+    const existing = liveTranslations[lang];
+    if (existing && (existing.title || existing.content)) return;
+    setTranslating(true);
+    try {
+      const azTitle = article.translations?.AZ?.title || article.title || '';
+      const azSummary = article.translations?.AZ?.summary || article.summary || '';
+      const azContent = article.translations?.AZ?.content || article.content || '';
+      const r = await fetch('/api/azexbuy/articles/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: article.id,
+          title: azTitle,
+          summary: azSummary,
+          content: azContent,
+          sourceLang: 'AZ',
+          targetLang: lang,
+        }),
+      });
+      if (r.ok) {
+        const data = await r.json();
+        if (data?.translation) {
+          setLiveTranslations(prev => ({ ...prev, [lang]: data.translation }));
+        }
+      }
+    } catch {
+      // keep fallback text
+    } finally {
+      setTranslating(false);
+    }
+  };
+
+  const activeTitle = postLang === 'AZ'
+    ? (article.translations?.AZ?.title || article.title)
+    : (liveTranslations[postLang]?.title || article.title);
+  const activeSummary = postLang === 'AZ'
+    ? (article.translations?.AZ?.summary || article.summary)
+    : (liveTranslations[postLang]?.summary || article.summary);
+  const activeContent = postLang === 'AZ'
+    ? (article.translations?.AZ?.content || article.content)
+    : (liveTranslations[postLang]?.content || article.content);
+
+  const mins = readingMins(activeContent || activeSummary || '');
   return (
-    <div style={{ backgroundColor: '#F8F8F3', minHeight: '100vh' }}>
+    <div style={{ backgroundColor: '#F8F8F3', minHeight: '100vh' }} dir={postLang === 'AR' ? 'rtl' : 'ltr'}>
       <div style={{ backgroundColor: '#fff', borderBottom: '1px solid #E8EAE3', position: 'sticky', top: 0, zIndex: 30 }}>
         <div className="custom-container" style={{ paddingTop: '10px', paddingBottom: '10px' }}>
-          <div className="flex items-center gap-2 min-w-0" style={{ fontSize: '12px' }}>
-            <button onClick={onBack} className="flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
-              style={{ color: '#7C857D', fontWeight: 500 }}
-              onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = '#17231D'}
-              onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = '#7C857D'}>
-              <i className="fa-solid fa-arrow-left" style={{ fontSize: '10px' }}></i>
-              <span>Insights</span>
-            </button>
-            <span style={{ color: '#E8EAE3', flexShrink: 0 }}>/</span>
-            <span className="truncate" style={{ color: '#17231D', fontWeight: 600, minWidth: 0 }}>{article.title}</span>
+          <div className="flex items-center justify-between gap-3 min-w-0" style={{ fontSize: '12px' }}>
+            <div className="flex items-center gap-2 min-w-0">
+              <button onClick={onBack} className="flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+                style={{ color: '#7C857D', fontWeight: 500 }}
+                onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = '#17231D'}
+                onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = '#7C857D'}>
+                <i className="fa-solid fa-arrow-left" style={{ fontSize: '10px' }}></i>
+                <span>Insights</span>
+              </button>
+              <span style={{ color: '#E8EAE3', flexShrink: 0 }}>/</span>
+              <span className="truncate" style={{ color: '#17231D', fontWeight: 600, minWidth: 0 }}>{activeTitle}</span>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              {translating && (
+                <i className="fa-solid fa-spinner fa-spin mr-1" style={{ fontSize: '11px', color: '#00B58D' }}></i>
+              )}
+              {ARTICLE_DETAIL_LANGS.map(l => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => selectPostLang(l)}
+                  disabled={translating}
+                  className="px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: postLang === l ? '#00243E' : '#F3F4F6',
+                    color: postLang === l ? '#fff' : '#4B5563',
+                  }}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -194,7 +270,7 @@ const ArticleDetail: React.FC<{
           </span>
         </div>
         <h1 className="font-sans font-extrabold" style={{ fontSize: 'clamp(28px,5vw,42px)', color: '#00243E', lineHeight: 1.15, marginBottom: '16px', letterSpacing: '-0.02em' }}>
-          {article.title}
+          {activeTitle}
         </h1>
         <div className="flex flex-wrap items-center gap-4" style={{ fontSize: '13px', color: '#7C857D', marginBottom: '24px' }}>
           <span style={{ fontWeight: 600, color: '#17231D' }}>{article.author}</span>
@@ -204,12 +280,12 @@ const ArticleDetail: React.FC<{
           <span>{mins} min read</span>
           {article.viewCount > 0 && <><span>·</span><span>{article.viewCount.toLocaleString()} views</span></>}
         </div>
-        {article.summary && (
+        {activeSummary && (
           <p className="font-medium italic" style={{ fontSize: '16px', color: 'rgba(23,35,29,0.7)', lineHeight: 1.65, borderLeft: '3px solid #00B58D', paddingLeft: '20px', paddingTop: '8px', paddingBottom: '8px', marginBottom: '28px', backgroundColor: '#f0fbf7', borderRadius: '0 8px 8px 0' }}>
-            {article.summary}
+            {activeSummary}
           </p>
         )}
-        <button onClick={() => onShare(article)} className="inline-flex items-center gap-2 rounded-full cursor-pointer transition-colors mb-8"
+        <button onClick={() => onShare({ ...article, title: activeTitle, summary: activeSummary })} className="inline-flex items-center gap-2 rounded-full cursor-pointer transition-colors mb-8"
           style={{ backgroundColor: '#00243E', color: '#fff', fontSize: '12px', fontWeight: 700, padding: '10px 20px' }}
           onMouseEnter={e => (e.currentTarget as HTMLElement).style.backgroundColor = '#001728'}
           onMouseLeave={e => (e.currentTarget as HTMLElement).style.backgroundColor = '#00243E'}>
@@ -218,10 +294,10 @@ const ArticleDetail: React.FC<{
         </button>
         {article.coverImage && (
           <div className="rounded-2xl overflow-hidden mb-8 shadow-sm" style={{ aspectRatio: '16/7' }}>
-            <img src={optimizeImageUrl(article.coverImage, 900)} alt={article.title} referrerPolicy="no-referrer" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+            <img src={optimizeImageUrl(article.coverImage, 900)} alt={activeTitle} referrerPolicy="no-referrer" loading="lazy" decoding="async" className="w-full h-full object-cover" />
           </div>
         )}
-        <div>{article.content ? renderBBCode(article.content) : <p style={{ fontSize: '15px', color: 'rgba(23,35,29,0.7)', lineHeight: 1.7 }}>{article.summary}</p>}</div>
+        <div>{activeContent ? renderBBCode(activeContent) : <p style={{ fontSize: '15px', color: 'rgba(23,35,29,0.7)', lineHeight: 1.7 }}>{activeSummary}</p>}</div>
         <div className="flex items-center justify-between" style={{ marginTop: '48px', paddingTop: '24px', borderTop: '1px solid #E8EAE3' }}>
           <div>
             <p style={{ fontSize: '13px', fontWeight: 600, color: '#17231D', marginBottom: '2px' }}>Found this useful?</p>
@@ -533,7 +609,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ locale, onNavigateHo
   if (selectedArticle) {
     return (
       <>
-        <ArticleDetail article={localizeArt(selectedArticle)} onBack={handleBack} onShare={setShareTarget} />
+        <ArticleDetail article={selectedArticle} initialLang={locale} onBack={handleBack} onShare={setShareTarget} />
         {shareTarget && <ShareModal article={localizeArt(shareTarget)} onClose={() => setShareTarget(null)} />}
       </>
     );
