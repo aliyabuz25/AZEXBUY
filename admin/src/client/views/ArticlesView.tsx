@@ -85,6 +85,46 @@ export const ArticlesView: React.FC<ArticlesViewProps> = () => {
   const [newArt, setNewArt] = useState({ ...BLANK_ARTICLE });
   const [newLang, setNewLang] = useState<ArticleLang>('AZ');
   const [editLang, setEditLang] = useState<ArticleLang>('AZ');
+  const [translating, setTranslating] = useState(false);
+
+  const autoTranslateArticle = async (
+    obj: any,
+    setter: React.Dispatch<React.SetStateAction<any>>
+  ): Promise<any> => {
+    const azTitle = getLangField(obj, 'AZ', 'title');
+    const azSummary = getLangField(obj, 'AZ', 'summary');
+    const azContent = getLangField(obj, 'AZ', 'content');
+    if (!azTitle && !azSummary && !azContent) return obj;
+    setTranslating(true);
+    try {
+      const r = await authFetch('/api/azexbuy/admin/articles/translate', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: azTitle,
+          summary: azSummary,
+          content: azContent,
+          sourceLang: 'AZ',
+          targetLangs: ['EN', 'TR', 'RU', 'AR', 'ES'],
+        }),
+      });
+      if (r.ok) {
+        const data = await r.json();
+        const merged = {
+          ...obj,
+          translations: {
+            ...(obj.translations || {}),
+            AZ: { title: azTitle, summary: azSummary, content: azContent },
+            ...(data.translations || {}),
+          },
+        };
+        setter(merged);
+        return merged;
+      }
+    } finally {
+      setTranslating(false);
+    }
+    return obj;
+  };
 
   const getLangField = (obj: any, lang: ArticleLang, field: 'title' | 'summary' | 'content') => {
     if (lang === 'AZ') return obj?.translations?.AZ?.[field] ?? obj?.[field] ?? '';
@@ -138,8 +178,13 @@ export const ArticlesView: React.FC<ArticlesViewProps> = () => {
     if (!newArt.title.trim() || !newArt.slug.trim()) return;
     setSaving(true);
     try {
+      // If only AZ was filled, auto-translate to all other 5 languages before saving
+      const hasOtherLang = (['EN', 'TR', 'RU', 'AR', 'ES'] as ArticleLang[]).some(
+        l => Boolean(getLangField(newArt, l, 'title') || getLangField(newArt, l, 'content'))
+      );
+      const payload = hasOtherLang ? newArt : await autoTranslateArticle(newArt, setNewArt);
       const r = await authFetch('/api/azexbuy/admin/articles', {
-        method: 'POST', body: JSON.stringify(newArt),
+        method: 'POST', body: JSON.stringify(payload),
       });
       if (r.ok) {
         setShowNew(false); setNewArt({ ...BLANK_ARTICLE }); load(); showSaved();
@@ -238,8 +283,16 @@ export const ArticlesView: React.FC<ArticlesViewProps> = () => {
       {showNew && (
         <div className="bg-blue-50 border border-blue-200 rounded p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-bold text-blue-800">Yeni Məqalə (6 Dildə Yayım)</h3>
-            <div className="flex items-center gap-1">
+            <h3 className="text-xs font-bold text-blue-800">Yeni Məqalə (Yalnız AZ yazın — avtomatik 6 dilə çevrilir)</h3>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                disabled={translating || (!getLangField(newArt, 'AZ', 'title') && !getLangField(newArt, 'AZ', 'content'))}
+                onClick={() => autoTranslateArticle(newArt, setNewArt)}
+                className="px-2.5 py-1 text-[11px] font-bold rounded bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50 cursor-pointer"
+              >
+                {translating ? 'Tərcümə edilir...' : '🌐 AZ → 6 Dilə Çevir'}
+              </button>
               {ARTICLE_LANGS.map(l => {
                 const hasData = Boolean(getLangField(newArt, l, 'title') || getLangField(newArt, l, 'content'));
                 return (
@@ -468,6 +521,14 @@ export const ArticlesView: React.FC<ArticlesViewProps> = () => {
                           </button>
                         );
                       })}
+                      <button
+                        type="button"
+                        disabled={translating || (!getLangField(editData, 'AZ', 'title') && !getLangField(editData, 'AZ', 'content'))}
+                        onClick={() => autoTranslateArticle(editData, setEditData)}
+                        className="ml-1 px-2.5 py-1 text-[11px] font-bold rounded bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50 cursor-pointer"
+                      >
+                        {translating ? 'Tərcümə edilir...' : '🌐 AZ → 6 Dilə Çevir'}
+                      </button>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -5930,6 +5930,79 @@ app.get("/api/azexbuy/articles/:slug", async (req, res) => {
   azDel(`azexbuy:article:${req.params.slug}`);
   res.json(mapArticle(updated));
 });
+async function translateFreeText(text, fromLang, toLang) {
+  if (!text || !text.trim() || fromLang.toLowerCase() === toLang.toLowerCase()) return text;
+  const sl = fromLang.toLowerCase();
+  const tl = toLang.toLowerCase();
+  const tokens = [];
+  const masked = text.replace(/\[[^\]]+\]/g, (m) => {
+    const idx = tokens.push(m) - 1;
+    return ` __BB${idx}__ `;
+  });
+  const lines = masked.split("\n");
+  const chunks = [];
+  let cur = "";
+  for (const line of lines) {
+    if ((cur + "\n" + line).length > 1400 && cur) {
+      chunks.push(cur);
+      cur = line;
+    } else {
+      cur = cur ? cur + "\n" + line : line;
+    }
+  }
+  if (cur) chunks.push(cur);
+  const translateChunk = async (chunk) => {
+    if (!chunk.trim()) return chunk;
+    try {
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(chunk)}`;
+      const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
+      if (r.ok) {
+        const data = await r.json();
+        if (Array.isArray(data?.[0])) {
+          const joined = data[0].map((seg) => Array.isArray(seg) ? seg[0] : "").join("");
+          if (joined) return joined;
+        }
+      }
+    } catch {
+    }
+    try {
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk.slice(0, 490))}&langpair=${encodeURIComponent(sl)}|${encodeURIComponent(tl)}`;
+      const r = await fetch(url);
+      if (r.ok) {
+        const data = await r.json();
+        if (data?.responseData?.translatedText) return data.responseData.translatedText;
+      }
+    } catch {
+    }
+    return chunk;
+  };
+  const translatedChunks = await Promise.all(chunks.map(translateChunk));
+  let result = translatedChunks.join("\n");
+  result = result.replace(/\s*__BB(\d+)__\s*/g, (_m, i) => tokens[Number(i)] ?? "");
+  return result.trim();
+}
+app.post("/api/azexbuy/admin/articles/translate", requireAuth, async (req, res) => {
+  try {
+    const { title = "", summary = "", content = "", sourceLang = "AZ", targetLangs = ["EN", "TR", "RU", "AR", "ES"] } = req.body || {};
+    if (!title && !summary && !content) {
+      return res.status(400).json({ error: "T\u0259rc\xFCm\u0259 \xFC\xE7\xFCn m\u0259tn t\u0259l\u0259b olunur" });
+    }
+    const translations = {};
+    await Promise.all(
+      targetLangs.map(async (lang) => {
+        const [tTitle, tSummary, tContent] = await Promise.all([
+          translateFreeText(title, sourceLang, lang),
+          translateFreeText(summary, sourceLang, lang),
+          translateFreeText(content, sourceLang, lang)
+        ]);
+        translations[lang] = { title: tTitle, summary: tSummary, content: tContent };
+      })
+    );
+    res.json({ success: true, translations });
+  } catch (e) {
+    res.status(500).json({ error: e.message || "T\u0259rc\xFCm\u0259 x\u0259tas\u0131" });
+  }
+});
 app.get("/api/azexbuy/admin/articles", requireAuth, async (_req, res) => {
   const rows = azexbuyDb.prepare("SELECT * FROM azexbuy_articles ORDER BY created_at DESC").all();
   res.json(rows.map(mapArticle));
