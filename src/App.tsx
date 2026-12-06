@@ -875,7 +875,7 @@ export default function App() {
                     onClick={() => setActiveView('services')}
                     className="text-xs font-bold text-brandNavy hover:text-brandGreen flex items-center gap-1.5 cursor-pointer"
                   >
-                    <span>Explore Outsourced Export Desk</span>
+                    <span>{t.services.exploreExportDesk || 'Explore Outsourced Export Desk'}</span>
                     <i className="fa-solid fa-arrow-right text-[10px]"></i>
                   </button>
                 </div>

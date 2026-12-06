@@ -2078,6 +2078,7 @@ export const UI_STRINGS: Record<
       heading: string;
       subheading: string;
       learnMore: string;
+      exploreExportDesk?: string;
       outsourcedTitle: string;
       outsourcedBadge: string;
       outsourcedDesc: string;
@@ -2185,6 +2186,7 @@ export const UI_STRINGS: Record<
       heading: 'Our Services',
       subheading: 'Comprehensive support for your export and sourcing needs.',
       learnMore: 'Learn More',
+      exploreExportDesk: 'Explore Outsourced Export Desk',
       outsourcedTitle: 'Outsourced Export Department (Turnkey Trade Desk)',
       outsourcedBadge: 'INSTITUTIONAL MANDATE',
       outsourcedDesc:
@@ -2314,6 +2316,7 @@ export const UI_STRINGS: Record<
       heading: 'Xidmətlərimiz',
       subheading: 'İxrac və tədarük ehtiyaclarınız üçün hərtərəfli institusional dəstək.',
       learnMore: 'Ətraflı',
+      exploreExportDesk: 'Xarici İxrac Departamentini Kəşf Et',
       outsourcedTitle: 'Xarici İxrac Departamenti (Tam Təmsilçilik Masası)',
       outsourcedBadge: 'İNSTİTUSİONAL MANDAT',
       outsourcedDesc:
@@ -2443,6 +2446,7 @@ export const UI_STRINGS: Record<
       heading: 'Наши услуги',
       subheading: 'Комплексная институциональная поддержка экспорта и международных закупок.',
       learnMore: 'Подробнее',
+      exploreExportDesk: 'Изучить внешний отдел экспорта',
       outsourcedTitle: 'Внешний отдел экспорта (Торговое представительство под ключ)',
       outsourcedBadge: 'ИНСТИТУЦИОНАЛЬНЫЙ МАНДАТ',
       outsourcedDesc:
@@ -2572,6 +2576,7 @@ export const UI_STRINGS: Record<
       heading: 'Hizmetlerimiz',
       subheading: 'İhracat ve tedarik süreçleriniz için kapsamlı kurumsal destek.',
       learnMore: 'Detaylar',
+      exploreExportDesk: 'Dış Kaynaklı İhracat Masasını Keşfet',
       outsourcedTitle: 'Dış Kaynaklı İhracat Departmanı (Anahtar Teslim Masa)',
       outsourcedBadge: 'KURUMSAL MANDAT',
       outsourcedDesc:
@@ -2701,6 +2706,7 @@ export const UI_STRINGS: Record<
       heading: 'خدماتنا المؤسسية',
       subheading: 'دعم استراتيجي وتنفيذي شامل لعمليات التصدير والتوريد الدولي.',
       learnMore: 'المزيد',
+      exploreExportDesk: 'استكشف مكتب التصدير الخارجي',
       outsourcedTitle: 'قسم التصدير الخارجي المتكامل',
       outsourcedBadge: 'تفويض مؤسسي',
       outsourcedDesc:
@@ -2830,6 +2836,7 @@ export const UI_STRINGS: Record<
       heading: 'Nuestros Servicios',
       subheading: 'Soporte institucional integral para sus requerimientos de exportación y suministro.',
       learnMore: 'Saber Más',
+      exploreExportDesk: 'Explorar Departamento de Exportación',
       outsourcedTitle: 'Departamento de Exportación Externalizado',
       outsourcedBadge: 'MANDATO INSTITUCIONAL',
       outsourcedDesc:

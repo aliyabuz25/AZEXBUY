@@ -2824,6 +2824,7 @@ export const AzexbuyCMSView: React.FC<AzexbuyCMSViewProps> = () => {
               <MultiLocF label="Bölmə / Hero Başlığı" strKey="services.heading" locData={locData} onChange={handleMultiLocChange} />
               <MultiLocF label="Alt Başlıq" strKey="services.subheading" multi locData={locData} onChange={handleMultiLocChange} />
               <MultiLocF label='"Ətraflı" Buton Mətni' strKey="services.learnMore" locData={locData} onChange={handleMultiLocChange} />
+              <MultiLocF label='"Explore Outsourced Export Desk" Düyməsi' strKey="services.exploreExportDesk" locData={locData} onChange={handleMultiLocChange} />
               <div className="bg-slate-100 px-3 py-2 text-[10px] font-bold text-slate-500 uppercase rounded mt-2">Əsas Servis Kartları (Pillars)</div>
               <ServicePillarEditor
                 content={content}
