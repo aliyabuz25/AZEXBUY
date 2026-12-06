@@ -159,12 +159,37 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = () => {
 
   // ─── Product CRUD ─────────────────────────────────────────────────────────
   const handleCreateProd = async () => {
-    const nameVal = typeof newProd.name === 'string' ? newProd.name : (newProd.name as any).EN || (newProd.name as any).AZ || '';
+    const nameVal = typeof newProd.name === 'string' ? newProd.name : (newProd.name as any).AZ || (newProd.name as any).EN || '';
     if (!nameVal.trim() || !newProd.slug.trim() || !newProd.categoryId) return;
     setSaving(true);
     try {
+      // Auto-translate missing product name languages from AZ via MyMemory free API
+      let payload: any = newProd;
+      if (typeof newProd.name === 'object' && (newProd.name as any).AZ) {
+        const azName = String((newProd.name as any).AZ).trim();
+        const nextName: Record<string, string> = { ...(newProd.name as any) };
+        const langs = ['EN', 'TR', 'RU', 'AR', 'ES'].filter(l => !nextName[l]?.trim());
+        if (langs.length > 0 && azName) {
+          await Promise.all(
+            langs.map(async (l) => {
+              try {
+                const tr = await fetch('/api/azexbuy/products/translate', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ items: [{ id: 'n', text: azName }], sourceLang: 'AZ', targetLang: l }),
+                });
+                if (tr.ok) {
+                  const d = await tr.json();
+                  if (d?.translations?.n) nextName[l] = d.translations.n;
+                }
+              } catch {}
+            })
+          );
+          payload = { ...newProd, name: nextName };
+        }
+      }
       const r = await authFetch('/api/azexbuy/admin/products', {
-        method: 'POST', body: JSON.stringify(newProd),
+        method: 'POST', body: JSON.stringify(payload),
       });
       if (r.ok) { setShowNewProd(false); setNewProd({ categoryId: '', name: blankML(), slug: '', shortDescription: blankML(), description: blankML(), moq: '', hsCode: '', originRegion: '', packagingInfo: '', isFeatured: false, seoTitle: '', seoDescription: '', certificates: [], images: [], sortOrder: 0 }); loadProducts(); showSaved(); }
       else { const e = await r.json(); alert(e.error || 'Xəta'); }

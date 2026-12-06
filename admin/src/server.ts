@@ -2429,6 +2429,60 @@ app.post('/api/azexbuy/articles/translate', async (req: Request, res: Response) 
   }
 });
 
+// Public batch product-name translation endpoint (MyMemory primary + GTX fallback, in-memory cached)
+const productNameTrCache = new Map<string, string>();
+async function translateProductNameMyMemory(text: string, fromLang: string, toLang: string): Promise<string> {
+  if (!text || !text.trim() || fromLang.toLowerCase() === toLang.toLowerCase()) return text;
+  const key = `${fromLang.toLowerCase()}|${toLang.toLowerCase()}|${text.trim()}`;
+  if (productNameTrCache.has(key)) return productNameTrCache.get(key)!;
+
+  let out = '';
+  // 1. Primary: MyMemory free public API (no API key)
+  try {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.trim().slice(0, 450))}&langpair=${encodeURIComponent(fromLang.toLowerCase())}|${encodeURIComponent(toLang.toLowerCase())}`;
+    const r = await fetch(url);
+    if (r.ok) {
+      const data = await r.json() as any;
+      const cand = data?.responseData?.translatedText;
+      if (cand && typeof cand === 'string' && !/MYMEMORY WARNING/i.test(cand)) {
+        out = cand.trim();
+      }
+    }
+  } catch {}
+
+  // 2. Fallback: Google Translate public GTX
+  if (!out) {
+    out = await translateFreeText(text, fromLang, toLang);
+  }
+  const finalVal = out || text;
+  productNameTrCache.set(key, finalVal);
+  return finalVal;
+}
+
+app.post('/api/azexbuy/products/translate', async (req: Request, res: Response) => {
+  try {
+    const { items = [], sourceLang = 'AZ', targetLang = 'EN' } = req.body || {};
+    const tl = String(targetLang || 'EN').toUpperCase();
+    const sl = String(sourceLang || 'AZ').toUpperCase();
+    if (!['AZ', 'EN', 'TR', 'RU', 'AR', 'ES'].includes(tl)) {
+      return res.status(400).json({ error: 'Unsupported language' });
+    }
+    const list = Array.isArray(items) ? items.slice(0, 100) : [];
+    const translations: Record<string, string> = {};
+    await Promise.all(
+      list.map(async (item: any) => {
+        const id = String(item?.id || item?.text || '');
+        const text = String(item?.text || '');
+        if (!id || !text.trim()) return;
+        translations[id] = await translateProductNameMyMemory(text, sl, tl);
+      })
+    );
+    res.json({ success: true, translations });
+  } catch (e: any) {
+    res.status(500).json({ error: e.message || 'Product translation failed' });
+  }
+});
+
 app.get('/api/azexbuy/admin/articles', requireAuth, async (_req: Request, res: Response) => {
   const rows = azexbuyDb.prepare('SELECT * FROM azexbuy_articles ORDER BY created_at DESC').all() as any[];
   res.json(rows.map(mapArticle));

@@ -76,6 +76,44 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     { key: 'food', label: locale === 'AZ' ? 'Qida Məhsulları' : locale === 'TR' ? 'Gıda Ürünleri' : locale === 'RU' ? 'Продукты питания' : locale === 'AR' ? 'المنتجات الغذائية' : locale === 'ES' ? 'Productos Alimenticios' : 'Food Products' },
   ];
 
+  const [translatedNames, setTranslatedNames] = React.useState<Record<string, string>>({});
+
+  React.useEffect(() => {
+    if (locale === 'AZ') {
+      setTranslatedNames({});
+      return;
+    }
+    const missing: { id: string; text: string }[] = [];
+    for (const p of cmsProducts) {
+      const nameObj = typeof p.name === 'object' && p.name !== null ? p.name : null;
+      const azName = nameObj ? (nameObj.AZ || nameObj.EN || '') : String(p.name || '');
+      const locName = nameObj ? (nameObj[locale] || '') : '';
+      if (azName && (!locName || locName.trim() === azName.trim())) {
+        missing.push({ id: p.id, text: azName });
+      }
+    }
+    if (missing.length === 0) return;
+    let cancelled = false;
+    fetch('/api/azexbuy/products/translate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: missing, sourceLang: 'AZ', targetLang: locale }),
+    })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (!cancelled && data?.translations) {
+          setTranslatedNames(data.translations);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [locale, cmsProducts]);
+
+  const getProdName = (p: any) => {
+    if (locale !== 'AZ' && translatedNames[p.id]) return translatedNames[p.id];
+    return getLocalizedText(p.name, locale);
+  };
+
   const filtered = cmsProducts.filter((p: any) => {
     if (categoryFilter !== 'all') {
       const matchesCat =
@@ -93,7 +131,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
       !q ||
-      getLocalizedText(p.name, locale).toLowerCase().includes(q) ||
+      getProdName(p).toLowerCase().includes(q) ||
       String(p.hsCode || '').toLowerCase().includes(q) ||
       getLocalizedText(p.originRegion, locale).toLowerCase().includes(q);
     return matchesSearch;
@@ -507,7 +545,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       <div className="h-48 sm:h-52 overflow-hidden bg-slate-50 relative">
                         <SafeImage
                           src={product.image}
-                          alt={getLocalizedText(product.name, locale)}
+                          alt={getProdName(product)}
                           targetWidth={420}
                           loading={pIdx < 6 ? 'eager' : 'lazy'}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
@@ -531,9 +569,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         {/* Product Title */}
                         <h3
                           className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-brandNavy transition-colors line-clamp-2 mb-1 tracking-tight"
-                          title={getLocalizedText(product.name, locale)}
+                          title={getProdName(product)}
                         >
-                          {getLocalizedText(product.name, locale)}
+                          {getProdName(product)}
                         </h3>
                       </div>
                     </div>
