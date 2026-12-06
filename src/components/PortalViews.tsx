@@ -321,32 +321,6 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 className="h-9 pl-8 pr-3 text-xs bg-white border border-slate-300 rounded text-slate-900 w-full sm:w-56"
               />
             </div>
-
-            {/* View Mode Toggle: Grid vs DataGrid Rows */}
-            <div className="flex items-center border border-slate-300 rounded bg-slate-50 p-0.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setViewMode('table')}
-                className={`px-2.5 py-1.5 rounded text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  viewMode === 'table' ? 'bg-[#00243E] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                }`}
-                title="Sətir-bə-sətir DataGrid cədvəl görünüşü"
-              >
-                <i className="fa-solid fa-table-list"></i>
-                <span className="hidden sm:inline">Cədvəl</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('grid')}
-                className={`px-2.5 py-1.5 rounded text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  viewMode === 'grid' ? 'bg-[#00243E] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                }`}
-                title="Şəkilli Kart Görünüşü"
-              >
-                <i className="fa-solid fa-grip"></i>
-                <span className="hidden sm:inline">Kartlar</span>
-              </button>
-            </div>
           </div>
         </div>
 
