@@ -50,6 +50,7 @@ import {
   DEFAULT_CATEGORY_COUNTS,
 } from './context/LocalizationContext';
 import { Navbar } from './components/Navbar';
+import { SplashScreen } from './components/SplashScreen';
 import {
   GlobalSearchModal,
   PrintableDossierModal,
@@ -620,6 +621,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-white text-brandText">
       {/* Main Sticky Header */}
+      <SplashScreen />
       <Navbar
         locale={locale}
         setLocale={setLocale}
