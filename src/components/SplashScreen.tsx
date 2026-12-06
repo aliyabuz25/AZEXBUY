@@ -55,9 +55,9 @@ export const SplashScreen: React.FC = () => {
       : {
           position: 'fixed',
           left: '50%',
-          top: '46%',
-          width: '92px',
-          height: '92px',
+          top: '50%',
+          width: '96px',
+          height: '96px',
           transform: 'translate(-50%, -50%)',
           transition: 'all 640ms cubic-bezier(0.22, 1, 0.36, 1)',
         };
@@ -158,34 +158,6 @@ export const SplashScreen: React.FC = () => {
             transition: 'opacity 300ms ease-in 80ms',
           }}
         />
-      </div>
-
-      {/* Corporate Brand Tagline & Emerald Progress Line below logo */}
-      <div
-        className="fixed left-1/2 flex flex-col items-center gap-2.5"
-        style={{
-          top: 'calc(46% + 68px)',
-          transform: 'translate(-50%, 0)',
-          opacity: isDocking ? 0 : 1,
-          animation: isDocking ? 'none' : 'azexCaptionIn 420ms ease-out 180ms both',
-          transition: 'opacity 220ms ease-out',
-        }}
-      >
-        <div className="flex items-center gap-2">
-          <span className="text-[15px] font-extrabold tracking-[0.22em] text-[#00243E]">AZEXBUY</span>
-        </div>
-        <span className="text-[10px] font-semibold tracking-[0.18em] uppercase text-slate-400">
-          Azerbaijan Export &amp; Global Trade Gateway
-        </span>
-        <div className="w-32 h-[2px] rounded-full bg-slate-100 overflow-hidden mt-0.5">
-          <div
-            className="h-full w-full origin-left rounded-full"
-            style={{
-              background: 'linear-gradient(90deg, #00243E 0%, #00B58D 100%)',
-              animation: 'azexBarFill 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards',
-            }}
-          />
-        </div>
       </div>
     </div>
   );
