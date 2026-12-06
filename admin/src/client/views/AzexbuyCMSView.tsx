@@ -1645,9 +1645,33 @@ const ImageField = React.memo(({ imgKey, label, content, uploading, onSaveConten
   const defKey = IMAGE_KEYS.find(k => k.key === imgKey);
   const customUrl = content.images?.[imgKey];
   const url = customUrl || defKey?.defaultUrl || '';
-  const proxyUrl = url ? `/api/img-proxy?url=${encodeURIComponent(url)}` : '';
+  const proxyUrl = url
+    ? (url.startsWith('/uploads/') || url.startsWith('/') ? url : `/api/img-proxy?url=${encodeURIComponent(url)}`)
+    : '';
   const custom = Boolean(customUrl);
   const inputVal = content.images?.[imgKey] ?? '';
+
+  const savedPos: string = content.imagePositions?.[imgKey] || '50% 50%';
+  const parsePosY = (pos: string) => {
+    const m = pos.match(/(\d+)%\s+(\d+)%/);
+    return m ? Number(m[2]) : 50;
+  };
+  const [posY, setPosY] = useState<number>(() => parsePosY(savedPos));
+  useEffect(() => {
+    setPosY(parsePosY(content.imagePositions?.[imgKey] || '50% 50%'));
+  }, [content.imagePositions, imgKey]);
+
+  const applyPosY = (nextY: number, persistNow = false) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(nextY)));
+    setPosY(clamped);
+    const nextPos = `50% ${clamped}%`;
+    if (persistNow) {
+      onSaveContent({
+        ...content,
+        imagePositions: { ...(content.imagePositions || {}), [imgKey]: nextPos },
+      });
+    }
+  };
 
   return (
     <div className="bg-white border border-slate-200 rounded overflow-hidden">
@@ -1658,10 +1682,17 @@ const ImageField = React.memo(({ imgKey, label, content, uploading, onSaveConten
           : <span className="text-[9px] px-1.5 py-0.5 bg-slate-100 border border-slate-200 text-slate-500 font-bold rounded-sm">VARSAYILAN</span>
         }
       </div>
-      <div className="relative w-full bg-slate-100/80 cursor-pointer overflow-hidden flex items-center justify-center p-2" style={{ height: '170px' }}
+      <div className="relative w-full bg-slate-100/80 cursor-pointer overflow-hidden flex items-center justify-center" style={{ height: '185px' }}
         onClick={() => url && onPreview(proxyUrl)}>
         {proxyUrl
-          ? <img src={proxyUrl} alt={label} className="max-w-full max-h-full object-contain" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+          ? <img
+              key={proxyUrl}
+              src={proxyUrl}
+              alt={label}
+              className="w-full h-full object-cover transition-[object-position] duration-150"
+              style={{ objectPosition: `50% ${posY}%` }}
+              onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
+            />
           : <div className="w-full h-full flex items-center justify-center"><ImgIcon className="w-8 h-8 text-slate-300" /></div>
         }
         {url && (
@@ -1672,6 +1703,46 @@ const ImageField = React.memo(({ imgKey, label, content, uploading, onSaveConten
           </div>
         )}
       </div>
+
+      {/* Focal Point / Vertical Crop Position Controls */}
+      <div className="px-4 py-2.5 bg-slate-50/80 border-b border-slate-100 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-bold text-slate-500 uppercase font-mono">
+            Şəkil Hizalaması ({posY}%)
+          </span>
+          <div className="flex items-center gap-1">
+            {[
+              { label: 'Yuxarı', y: 15 },
+              { label: 'Mərkəz', y: 50 },
+              { label: 'Aşağı', y: 85 },
+            ].map(p => (
+              <button
+                key={p.label}
+                type="button"
+                onClick={() => applyPosY(p.y, true)}
+                className={`px-2 py-0.5 text-[10px] font-semibold rounded border cursor-pointer transition-colors ${
+                  Math.abs(posY - p.y) <= 8
+                    ? 'bg-[#0f3156] text-white border-[#0f3156]'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={posY}
+          onChange={e => applyPosY(Number(e.target.value), false)}
+          onMouseUp={e => applyPosY(Number((e.target as HTMLInputElement).value), true)}
+          onTouchEnd={e => applyPosY(Number((e.target as HTMLInputElement).value), true)}
+          className="w-full h-1.5 accent-[#0f3156] cursor-pointer"
+        />
+      </div>
+
       <div className="p-4 space-y-3">
         <div>
           <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Görsel URL</label>
@@ -1679,7 +1750,7 @@ const ImageField = React.memo(({ imgKey, label, content, uploading, onSaveConten
             <input type="text" value={inputVal} onChange={e => onUpdateImgUrl(imgKey, e.target.value)}
               placeholder={defKey?.defaultUrl || 'https://...'}
               className="flex-1 h-8 text-xs bg-slate-50 border border-slate-200 px-2.5 focus:outline-none focus:border-[#0f3156] font-mono rounded-sm" />
-            <button onClick={() => onSaveContent(content)} disabled={saving}
+            <button onClick={() => onSaveContent({ ...content, imagePositions: { ...(content.imagePositions || {}), [imgKey]: `50% ${posY}%` } })} disabled={saving}
               className={`h-8 px-3 text-xs font-bold rounded-sm flex items-center gap-1.5 shrink-0 ${saved ? 'bg-emerald-600 text-white' : 'bg-[#0f3156] hover:bg-[#081c33] text-white'} disabled:opacity-60`}>
               <Save className="w-3 h-3" /> Saxla
             </button>

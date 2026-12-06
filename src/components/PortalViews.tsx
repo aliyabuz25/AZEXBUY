@@ -43,7 +43,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   onInspectProduct,
   onOpenMultiRFQ,
 }) => {
-  const { strings, products: cmsProducts, productsHeroImage } = useLocalization();
+  const { strings, products: cmsProducts, productsHeroImage, imagePositions } = useLocalization();
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [categoryFilter, setCategoryFilter] = useState<string>(initialCategory || 'all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -241,6 +241,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       <div className="relative w-full overflow-hidden bg-[#0b2440]">
         <img
           src={optimizeImageUrl(productsHeroImage, 1200)}
+          style={{ objectPosition: imagePositions?.['PRODUCTS_HERO_IMAGE'] || '50% 50%' }}
           alt="Export Commodities Catalog"
           className="w-full h-[360px] sm:h-[400px] object-cover object-center"
           referrerPolicy="no-referrer"
@@ -1497,6 +1498,7 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
     servicesHeroImage,
     productsHeroImage,
     howItWorksHeroImage,
+    imagePositions,
     contact,
     exportCorridors,
     buyersPage,
@@ -1852,6 +1854,7 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
                     <div className="rounded-[14px] overflow-hidden w-full aspect-[1.81/1] mb-4">
                       <img
                         src={optimizeImageUrl(buyersImg, 800)}
+                        style={{ objectPosition: imagePositions?.['HOW_IT_WORKS_BUYERS_IMAGE'] || '50% 50%' }}
                         alt="Buyers"
                         className="w-full h-full object-cover"
                         loading="lazy"
@@ -1962,6 +1965,7 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
                     <div className="rounded-[14px] overflow-hidden w-full aspect-[1.81/1] mb-4">
                       <img
                         src={optimizeImageUrl(sellersImg, 800)}
+                        style={{ objectPosition: imagePositions?.['HOW_IT_WORKS_SELLERS_IMAGE'] || '50% 50%' }}
                         alt="Sellers"
                         className="w-full h-full object-cover"
                         loading="lazy"
@@ -2311,6 +2315,7 @@ export const SubpagePortalView: React.FC<SubpagePortalProps> = ({
         <div className="relative w-full overflow-hidden bg-[#0b2440]">
           <img
             src={optimizeImageUrl(servicesHeroImage, 1400)}
+            style={{ objectPosition: imagePositions?.['SERVICES_HERO_IMAGE'] || '50% 50%' }}
             alt="AZEXBUY Services"
             className="w-full h-[360px] sm:h-[400px] object-cover object-center"
             referrerPolicy="no-referrer"

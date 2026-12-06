@@ -394,6 +394,7 @@ export default function App() {
     heroImage,
     buyerCardImage,
     producerCardImage,
+    imagePositions,
     whyAzImage,
     products: cmsProducts,
     services: cmsServicesPillars,
@@ -668,6 +669,7 @@ export default function App() {
                   className="w-full h-full object-cover object-center"
                   referrerPolicy="no-referrer"
                   src={optimizeImageUrl(heroImage, 1400)}
+                  style={{ objectPosition: imagePositions?.['HERO_IMAGE'] || '50% 50%' }}
                   fetchPriority="high"
                   decoding="async"
                 />
@@ -802,6 +804,7 @@ export default function App() {
                         className="w-full h-full object-cover object-right"
                         referrerPolicy="no-referrer"
                         src={optimizeImageUrl(buyerCardImage, 800)}
+                        style={{ objectPosition: imagePositions?.['BUYER_CARD_IMAGE'] || '50% 50%' }}
                         loading="lazy"
                         decoding="async"
                       />
@@ -840,6 +843,7 @@ export default function App() {
                         className="w-full h-full object-cover object-right"
                         referrerPolicy="no-referrer"
                         src={optimizeImageUrl(producerCardImage, 800)}
+                        style={{ objectPosition: imagePositions?.['PRODUCER_CARD_IMAGE'] || '50% 50%' }}
                         loading="lazy"
                         decoding="async"
                       />

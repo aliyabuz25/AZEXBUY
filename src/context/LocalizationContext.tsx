@@ -141,6 +141,7 @@ type LocalizationContextType = {
   servicesHeroImage: string;
   productsHeroImage: string;
   howItWorksHeroImage: string;
+  imagePositions: Record<string, string>;
   categoryImages: Record<string, string>;
   categoryCounts?: Record<string, number>;
   products: typeof PRODUCTS_DEFAULT;
@@ -187,6 +188,7 @@ const LocalizationContext = createContext<LocalizationContextType>({
   servicesHeroImage: SERVICES_HERO_DEFAULT,
   productsHeroImage: PRODUCTS_HERO_DEFAULT,
   howItWorksHeroImage: HOW_IT_WORKS_HERO_DEFAULT,
+  imagePositions: {},
   categoryImages: DEFAULT_CATEGORY_IMAGES,
   categoryCounts: DEFAULT_CATEGORY_COUNTS,
   products: PRODUCTS_DEFAULT,
@@ -516,19 +518,18 @@ function applyContentOverrides(content: any) {
   if (images['HOW_IT_WORKS_BUYERS_IMAGE'] && howItWorksPage.buyersColumn) howItWorksPage.buyersColumn.image = images['HOW_IT_WORKS_BUYERS_IMAGE'];
   if (images['HOW_IT_WORKS_SELLERS_IMAGE'] && howItWorksPage.sellersColumn) howItWorksPage.sellersColumn.image = images['HOW_IT_WORKS_SELLERS_IMAGE'];
   
-  // Link customizable image keys to about sections
-  if (images['ABOUT_WHO_WE_ARE_IMAGE'] && about.whoWeAre) about.whoWeAre.image = images['ABOUT_WHO_WE_ARE_IMAGE'];
-  if (images['ABOUT_MISSION_IMAGE'] && about.missionVision) about.missionVision.missionImage = images['ABOUT_MISSION_IMAGE'];
-  if (images['ABOUT_VISION_IMAGE'] && about.missionVision) about.missionVision.visionImage = images['ABOUT_VISION_IMAGE'];
+  // Link customizable image keys to about sections (support both UPPERCASE and camelCase keys)
+  const whoImg = images['ABOUT_WHO_WE_ARE_IMAGE'] || images['about_whoWeAreImage'];
+  const misImg = images['ABOUT_MISSION_IMAGE'] || images['about_missionImage'];
+  const visImg = images['ABOUT_VISION_IMAGE'] || images['about_visionImage'];
+  if (whoImg && about.whoWeAre) about.whoWeAre.image = whoImg;
+  if (misImg && about.missionVision) about.missionVision.missionImage = misImg;
+  if (visImg && about.missionVision) about.missionVision.visionImage = visImg;
   if (about.sectors?.items) {
-    if (images['ABOUT_SECTOR_0_IMAGE'] && about.sectors.items[0]) about.sectors.items[0].image = images['ABOUT_SECTOR_0_IMAGE'];
-    if (images['ABOUT_SECTOR_1_IMAGE'] && about.sectors.items[1]) about.sectors.items[1].image = images['ABOUT_SECTOR_1_IMAGE'];
-    if (images['ABOUT_SECTOR_2_IMAGE'] && about.sectors.items[2]) about.sectors.items[2].image = images['ABOUT_SECTOR_2_IMAGE'];
-    if (images['ABOUT_SECTOR_3_IMAGE'] && about.sectors.items[3]) about.sectors.items[3].image = images['ABOUT_SECTOR_3_IMAGE'];
-    if (images['ABOUT_SECTOR_4_IMAGE'] && about.sectors.items[4]) about.sectors.items[4].image = images['ABOUT_SECTOR_4_IMAGE'];
-    if (images['ABOUT_SECTOR_5_IMAGE'] && about.sectors.items[5]) about.sectors.items[5].image = images['ABOUT_SECTOR_5_IMAGE'];
-    if (images['ABOUT_SECTOR_6_IMAGE'] && about.sectors.items[6]) about.sectors.items[6].image = images['ABOUT_SECTOR_6_IMAGE'];
-    if (images['ABOUT_SECTOR_7_IMAGE'] && about.sectors.items[7]) about.sectors.items[7].image = images['ABOUT_SECTOR_7_IMAGE'];
+    for (let i = 0; i < 8; i++) {
+      const secImg = images[`ABOUT_SECTOR_${i}_IMAGE`] || images[`about_sector_${i}`];
+      if (secImg && about.sectors.items[i]) about.sectors.items[i].image = secImg;
+    }
   }
 
   const rawProducts = content?.products?.length ? content.products : PRODUCTS_DEFAULT;
@@ -546,6 +547,7 @@ function applyContentOverrides(content: any) {
     servicesHeroImage: images['SERVICES_HERO_IMAGE'] || SERVICES_HERO_DEFAULT,
     productsHeroImage: images['PRODUCTS_HERO_IMAGE'] || PRODUCTS_HERO_DEFAULT,
     howItWorksHeroImage: images['HOW_IT_WORKS_HERO_IMAGE'] || HOW_IT_WORKS_HERO_DEFAULT,
+    imagePositions: content?.imagePositions || {},
     categoryImages: {
       ...DEFAULT_CATEGORY_IMAGES,
       ...(content?.categoryImages || {}),
