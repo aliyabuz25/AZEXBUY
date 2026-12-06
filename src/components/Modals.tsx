@@ -1823,7 +1823,7 @@ export const GlobalSearchModal: React.FC<SearchModalProps> = ({
                   </div>
                   <p className="text-[11px] text-slate-500 line-clamp-1">{getLocalizedText(p.shortDesc, locale)}</p>
                   <span className="text-[10px] text-slate-400">
-                    {getLocalizedText(p.originRegion, locale)} · MOQ: {p.minOrderQty}
+                    {getLocalizedText(p.originRegion, locale)}
                   </span>
                 </div>
               </div>
