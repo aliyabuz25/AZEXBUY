@@ -5448,16 +5448,25 @@ async function azDel(key) {
   } catch {
   }
 }
+function parseMaybeJson(val) {
+  if (typeof val === "string" && val.trim().startsWith("{")) {
+    try {
+      return JSON.parse(val);
+    } catch {
+    }
+  }
+  return val;
+}
 app.get("/api/azexbuy/categories", async (_req, res) => {
   const cached = await azGet("azexbuy:categories");
   if (cached) return res.json(JSON.parse(cached));
-  const rows = azexbuyDb.prepare("SELECT * FROM azexbuy_categories ORDER BY sort_order ASC").all();
+  const rows = azexbuyDb.prepare("SELECT * FROM azexbuy_categories ORDER BY sort_order ASC, created_at ASC").all();
   const result = rows.map((r) => ({
     id: r.id,
     createdAt: r.created_at,
-    name: r.name,
+    name: parseMaybeJson(r.name),
     slug: r.slug,
-    description: r.description,
+    description: parseMaybeJson(r.description),
     imageUrl: r.image_url,
     sortOrder: r.sort_order,
     isActive: !!r.is_active
@@ -5465,7 +5474,7 @@ app.get("/api/azexbuy/categories", async (_req, res) => {
   await azSet("azexbuy:categories", JSON.stringify(result));
   res.json(result);
 });
-app.post("/api/azexbuy/categories", requireAuth, (req, res) => {
+app.post("/api/azexbuy/categories", requireAuth, async (req, res) => {
   try {
     const { name, slug, description, imageUrl, sortOrder } = req.body;
     const rawName = name;
@@ -5479,13 +5488,14 @@ app.post("/api/azexbuy/categories", requireAuth, (req, res) => {
     const storedName = typeof rawName === "object" && rawName !== null ? JSON.stringify(rawName) : nameStr;
     const storedDesc = typeof description === "object" && description !== null ? JSON.stringify(description) : description || null;
     azexbuyDb.prepare("INSERT INTO azexbuy_categories (id, created_at, name, slug, description, image_url, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, 1)").run(id, (/* @__PURE__ */ new Date()).toISOString(), storedName, finalSlug, storedDesc, imageUrl || null, Number(sortOrder) || 0);
-    azDel("azexbuy:categories");
+    await azDel("azexbuy:categories");
+    await invalidateProductCaches();
     res.status(201).json({ success: true, id, slug: finalSlug });
   } catch (err) {
     res.status(500).json({ error: err?.message || "Kateqoriya yarad\u0131la bilm\u0259di" });
   }
 });
-app.patch("/api/azexbuy/categories/:id", requireAuth, (req, res) => {
+app.patch("/api/azexbuy/categories/:id", requireAuth, async (req, res) => {
   try {
     const { name, slug, description, imageUrl, sortOrder, isActive } = req.body;
     const cat = azexbuyDb.prepare("SELECT id FROM azexbuy_categories WHERE id = ?").get(req.params.id);
@@ -5504,17 +5514,19 @@ app.patch("/api/azexbuy/categories/:id", requireAuth, (req, res) => {
     if (imageUrl !== void 0) azexbuyDb.prepare("UPDATE azexbuy_categories SET image_url = ? WHERE id = ?").run(imageUrl || null, req.params.id);
     if (sortOrder !== void 0) azexbuyDb.prepare("UPDATE azexbuy_categories SET sort_order = ? WHERE id = ?").run(Number(sortOrder) || 0, req.params.id);
     if (isActive !== void 0) azexbuyDb.prepare("UPDATE azexbuy_categories SET is_active = ? WHERE id = ?").run(isActive ? 1 : 0, req.params.id);
-    azDel("azexbuy:categories");
+    await azDel("azexbuy:categories");
+    await invalidateProductCaches();
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err?.message || "Kateqoriya yenil\u0259n\u0259 bilm\u0259di" });
   }
 });
-app.delete("/api/azexbuy/categories/:id", requireAuth, (req, res) => {
+app.delete("/api/azexbuy/categories/:id", requireAuth, async (req, res) => {
   const count = azexbuyDb.prepare("SELECT COUNT(*) as c FROM azexbuy_products WHERE category_id = ?").get(req.params.id).c;
   if (count > 0) return res.status(409).json({ error: `Cannot delete: ${count} product(s) in this category. Move or delete them first.` });
   azexbuyDb.prepare("DELETE FROM azexbuy_categories WHERE id = ?").run(req.params.id);
-  azDel("azexbuy:categories");
+  await azDel("azexbuy:categories");
+  await invalidateProductCaches();
   res.json({ success: true });
 });
 function toLocalized(val, fallbackStr) {

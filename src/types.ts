@@ -65,6 +65,17 @@ export const getLocalizedText = (
   );
 };
 
+export interface CmsCategory {
+  id: string;
+  key: string;
+  slug: string;
+  name: LocalizedText;
+  description?: LocalizedText;
+  imageUrl?: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
 export interface ProductItem {
   id: string;
   featured: boolean;

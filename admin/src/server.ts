@@ -1844,19 +1844,32 @@ async function azDel(key: string): Promise<void> {
 }
 
 // ─── CATEGORIES ──────────────────────────────────────────────────────────────
+function parseMaybeJson(val: any): any {
+  if (typeof val === 'string' && val.trim().startsWith('{')) {
+    try { return JSON.parse(val); } catch {}
+  }
+  return val;
+}
+
 app.get('/api/azexbuy/categories', async (_req: Request, res: Response) => {
   const cached = await azGet('azexbuy:categories');
   if (cached) return res.json(JSON.parse(cached));
-  const rows = azexbuyDb.prepare('SELECT * FROM azexbuy_categories ORDER BY sort_order ASC').all() as any[];
+  const rows = azexbuyDb.prepare('SELECT * FROM azexbuy_categories ORDER BY sort_order ASC, created_at ASC').all() as any[];
   const result = rows.map(r => ({
-    id: r.id, createdAt: r.created_at, name: r.name, slug: r.slug,
-    description: r.description, imageUrl: r.image_url, sortOrder: r.sort_order, isActive: !!r.is_active
+    id: r.id,
+    createdAt: r.created_at,
+    name: parseMaybeJson(r.name),
+    slug: r.slug,
+    description: parseMaybeJson(r.description),
+    imageUrl: r.image_url,
+    sortOrder: r.sort_order,
+    isActive: !!r.is_active,
   }));
   await azSet('azexbuy:categories', JSON.stringify(result));
   res.json(result);
 });
 
-app.post('/api/azexbuy/categories', requireAuth, (req: Request, res: Response) => {
+app.post('/api/azexbuy/categories', requireAuth, async (req: Request, res: Response) => {
   try {
     const { name, slug, description, imageUrl, sortOrder } = req.body;
     const rawName = name;
@@ -1873,14 +1886,15 @@ app.post('/api/azexbuy/categories', requireAuth, (req: Request, res: Response) =
     const storedDesc = typeof description === 'object' && description !== null ? JSON.stringify(description) : (description || null);
     azexbuyDb.prepare('INSERT INTO azexbuy_categories (id, created_at, name, slug, description, image_url, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, 1)')
       .run(id, new Date().toISOString(), storedName, finalSlug, storedDesc, imageUrl || null, Number(sortOrder) || 0);
-    azDel('azexbuy:categories');
+    await azDel('azexbuy:categories');
+    await invalidateProductCaches();
     res.status(201).json({ success: true, id, slug: finalSlug });
   } catch (err: any) {
     res.status(500).json({ error: err?.message || 'Kateqoriya yaradıla bilmədi' });
   }
 });
 
-app.patch('/api/azexbuy/categories/:id', requireAuth, (req: Request, res: Response) => {
+app.patch('/api/azexbuy/categories/:id', requireAuth, async (req: Request, res: Response) => {
   try {
     const { name, slug, description, imageUrl, sortOrder, isActive } = req.body;
     const cat = azexbuyDb.prepare('SELECT id FROM azexbuy_categories WHERE id = ?').get(req.params.id);
@@ -1899,19 +1913,21 @@ app.patch('/api/azexbuy/categories/:id', requireAuth, (req: Request, res: Respon
     if (imageUrl !== undefined) azexbuyDb.prepare('UPDATE azexbuy_categories SET image_url = ? WHERE id = ?').run(imageUrl || null, req.params.id);
     if (sortOrder !== undefined) azexbuyDb.prepare('UPDATE azexbuy_categories SET sort_order = ? WHERE id = ?').run(Number(sortOrder) || 0, req.params.id);
     if (isActive !== undefined) azexbuyDb.prepare('UPDATE azexbuy_categories SET is_active = ? WHERE id = ?').run(isActive ? 1 : 0, req.params.id);
-    azDel('azexbuy:categories');
+    await azDel('azexbuy:categories');
+    await invalidateProductCaches();
     res.json({ success: true });
   } catch (err: any) {
     res.status(500).json({ error: err?.message || 'Kateqoriya yenilənə bilmədi' });
   }
 });
 
-app.delete('/api/azexbuy/categories/:id', requireAuth, (req: Request, res: Response) => {
+app.delete('/api/azexbuy/categories/:id', requireAuth, async (req: Request, res: Response) => {
   // Safety: don't delete if products exist in this category
   const count = (azexbuyDb.prepare('SELECT COUNT(*) as c FROM azexbuy_products WHERE category_id = ?').get(req.params.id) as any).c;
   if (count > 0) return res.status(409).json({ error: `Cannot delete: ${count} product(s) in this category. Move or delete them first.` });
   azexbuyDb.prepare('DELETE FROM azexbuy_categories WHERE id = ?').run(req.params.id);
-  azDel('azexbuy:categories');
+  await azDel('azexbuy:categories');
+  await invalidateProductCaches();
   res.json({ success: true });
 });
 

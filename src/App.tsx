@@ -399,6 +399,7 @@ export default function App() {
     imagePositions,
     whyAzImage,
     products: cmsProducts,
+    categories: cmsCategories,
     services: cmsServicesPillars,
     buyerSteps: cmsBuyerSteps,
     producerSteps: cmsProducerSteps,
@@ -590,12 +591,26 @@ export default function App() {
       if (!labels[key] && p.categoryLabel) labels[key] = p.categoryLabel;
     });
 
-    // All standard categories that should appear in "Seçilmiş Məhsullar" section
-    const primaryKeys = ['industrial', 'agro', 'construction', 'packaging', 'chemicals', 'food'];
+    const cmsCatByKey: Record<string, any> = {};
+    const activeCmsKeys: string[] = [];
+    if (Array.isArray(cmsCategories) && cmsCategories.length > 0) {
+      for (const c of cmsCategories) {
+        if (!c || !c.isActive) continue;
+        const k = c.key || c.slug || c.id;
+        if (!k || cmsCatByKey[k]) continue;
+        cmsCatByKey[k] = c;
+        activeCmsKeys.push(k);
+      }
+    }
+
+    // Use active CMS categories if loaded, otherwise fall back to primary built-in keys
+    const baseKeys = activeCmsKeys.length > 0
+      ? activeCmsKeys
+      : ['industrial', 'agro', 'construction', 'packaging', 'chemicals', 'food'];
 
     // Also include any other category key present in cmsProducts
-    const extraKeys = Object.keys(counts).filter((k) => !primaryKeys.includes(k) && counts[k] > 0);
-    const allKeys = [...primaryKeys, ...extraKeys];
+    const extraKeys = Object.keys(counts).filter((k) => !baseKeys.includes(k) && counts[k] > 0);
+    const allKeys = [...baseKeys, ...extraKeys];
 
     const getFinalCount = (k: string) => {
       if (categoryCounts && typeof categoryCounts[k] === 'number') {
@@ -607,17 +622,20 @@ export default function App() {
       return DEFAULT_CATEGORY_COUNTS[k] || 0;
     };
 
-    // Sort by product count descending so the categories with the most items are first, matching requested order
+    // Sort by product count descending so the categories with the most items are first
     allKeys.sort((a, b) => getFinalCount(b) - getFinalCount(a));
 
-    return allKeys.map((key) => ({
-      key,
-      icon: CAT_ICONS[key] || 'fa-solid fa-cube',
-      label: CANONICAL_CATEGORY_LABELS[key] || labels[key] || { EN: key, AZ: key },
-      image: categoryImages?.[key] || DEFAULT_CATEGORY_IMAGES[key] || '',
-      count: getFinalCount(key),
-    }));
-  }, [cmsProducts, categoryImages, categoryCounts]);
+    return allKeys.map((key) => {
+      const catMeta = cmsCatByKey[key];
+      return {
+        key,
+        icon: CAT_ICONS[key] || 'fa-solid fa-cube',
+        label: catMeta?.name || CANONICAL_CATEGORY_LABELS[key] || labels[key] || { EN: key, AZ: key },
+        image: catMeta?.imageUrl || categoryImages?.[key] || DEFAULT_CATEGORY_IMAGES[key] || '',
+        count: getFinalCount(key),
+      };
+    });
+  }, [cmsProducts, cmsCategories, categoryImages, categoryCounts]);
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-brandText">

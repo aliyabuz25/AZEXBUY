@@ -159,12 +159,22 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = () => {
 
   // ─── Product CRUD ─────────────────────────────────────────────────────────
   const handleCreateProd = async () => {
-    const nameVal = typeof newProd.name === 'string' ? newProd.name : (newProd.name as any).AZ || (newProd.name as any).EN || '';
-    if (!nameVal.trim() || !newProd.slug.trim() || !newProd.categoryId) return;
+    const anyName = typeof newProd.name === 'string'
+      ? newProd.name.trim()
+      : Object.values(newProd.name || {}).map(v => String(v || '').trim()).find(Boolean) || '';
+    if (!newProd.categoryId) {
+      alert('Zəhmət olmasa kateqoriya seçin.');
+      return;
+    }
+    if (!anyName) {
+      alert('Zəhmət olmasa ən azı bir dildə məhsul adı daxil edin.');
+      return;
+    }
+    const finalSlug = (newProd.slug || slugify((newProd.name as any)?.EN || (newProd.name as any)?.AZ || anyName) || `prod-${Date.now()}`).trim();
     setSaving(true);
     try {
       // Auto-translate missing product name languages from AZ via MyMemory free API
-      let payload: any = newProd;
+      let payload: any = { ...newProd, slug: finalSlug };
       if (typeof newProd.name === 'object' && (newProd.name as any).AZ) {
         const azName = String((newProd.name as any).AZ).trim();
         const nextName: Record<string, string> = { ...(newProd.name as any) };
@@ -185,7 +195,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = () => {
               } catch {}
             })
           );
-          payload = { ...newProd, name: nextName };
+          payload = { ...newProd, slug: finalSlug, name: nextName };
         }
       }
       const r = await authFetch('/api/azexbuy/admin/products', {
@@ -211,7 +221,21 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = () => {
     else { const e = await r.json(); alert(e.error || 'Xəta'); }
   };
 
-  const slugify = (s: string) => s.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+  const slugify = (s: string) =>
+    String(s || '')
+      .replace(/[Əə]/g, 'e')
+      .replace(/[Şş]/g, 's')
+      .replace(/[Çç]/g, 'c')
+      .replace(/[Ğğ]/g, 'g')
+      .replace(/[Öö]/g, 'o')
+      .replace(/[Üü]/g, 'u')
+      .replace(/[Iıİi]/g, 'i')
+      .toLowerCase()
+      .trim()
+      .replace(/\s+/g, '-')
+      .replace(/[^a-z0-9-]/g, '')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '');
 
   const filteredProducts = filterCat ? products.filter(p => p.categoryId === filterCat) : products;
 
@@ -411,7 +435,15 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = () => {
                       className="p-1 text-slate-300 hover:text-slate-600 rounded transition-colors" title={cat.isActive ? 'Deaktiv et' : 'Aktiv et'}>
                       {cat.isActive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                     </button>
-                    <button onClick={() => setEditingCat({ ...cat })}
+                    <button onClick={() => {
+                      const parseObj = (v: any) => {
+                        if (typeof v === 'string' && v.trim().startsWith('{')) {
+                          try { return JSON.parse(v); } catch {}
+                        }
+                        return v;
+                      };
+                      setEditingCat({ ...cat, name: parseObj(cat.name), description: parseObj(cat.description) });
+                    }}
                       className="p-1 text-slate-300 hover:text-blue-500 rounded transition-colors">
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>

@@ -22,7 +22,7 @@ import {
   DEFAULT_PRODUCERS_PAGE,
   DEFAULT_HOW_IT_WORKS_PAGE,
 } from '../data/translations';
-import { CmsService, AboutPageContent, TeamMember, PortalPageContent, HowItWorksPageContent } from '../types';
+import { CmsCategory, CmsService, AboutPageContent, TeamMember, PortalPageContent, HowItWorksPageContent } from '../types';
 import { DEFAULT_MODALS_CONFIG, AllModalsConfig } from '../data/defaultModals';
 
 // Same origin — both frontend and API run on the same port
@@ -144,6 +144,7 @@ type LocalizationContextType = {
   imagePositions: Record<string, string>;
   categoryImages: Record<string, string>;
   categoryCounts?: Record<string, number>;
+  categories: CmsCategory[];
   products: typeof PRODUCTS_DEFAULT;
   services: typeof SERVICES_DEFAULT;
   buyerSteps: typeof BUYER_STEPS_DEFAULT;
@@ -191,6 +192,7 @@ const LocalizationContext = createContext<LocalizationContextType>({
   imagePositions: {},
   categoryImages: DEFAULT_CATEGORY_IMAGES,
   categoryCounts: DEFAULT_CATEGORY_COUNTS,
+  categories: [],
   products: PRODUCTS_DEFAULT,
   services: SERVICES_DEFAULT,
   buyerSteps: BUYER_STEPS_DEFAULT,
@@ -280,64 +282,114 @@ export const CANONICAL_CATEGORY_LABELS: Record<string, Record<string, string>> =
   },
 };
 
+function toLocValue(val: any, fallback = ''): any {
+  if (!val && !fallback) return { AZ: '', EN: '', TR: '', RU: '', AR: '', ES: '' };
+  if (typeof val === 'string' && (val.trim().startsWith('{') || val.trim().startsWith('['))) {
+    try { val = JSON.parse(val); } catch {}
+  }
+  if (val && typeof val === 'object' && !Array.isArray(val)) {
+    const base = val.EN || val.AZ || val.TR || val.RU || Object.values(val).find((v: any) => String(v || '').trim()) || fallback;
+    return {
+      AZ: val.AZ || base,
+      EN: val.EN || base,
+      TR: val.TR || base,
+      RU: val.RU || base,
+      AR: val.AR || base,
+      ES: val.ES || base,
+    };
+  }
+  const str = String(val || fallback || '');
+  return { AZ: str, EN: str, TR: str, RU: str, AR: str, ES: str };
+}
+
+export function resolveCategoryKey(rawSlugOrKey: string, explicitSlug?: string): string {
+  const s = String(rawSlugOrKey || '').trim().toLowerCase();
+  if (!s) return 'agro';
+  if (s === 'food-products' || s === 'cat-food' || s === 'food') return 'food';
+  if (s === 'agriculture' || s === 'cat-agri' || s === 'agro' || s === 'agri') return 'agro';
+  if (s === 'construction-materials' || s === 'cat-construction' || s === 'construction') return 'construction';
+  if (s === 'packaging' || s === 'cat-packaging') return 'packaging';
+  if (s === 'chemicals' || s === 'cat-chemicals') return 'chemicals';
+  if (s === 'industrial-products' || s === 'cat-industrial' || s === 'industrial') return 'industrial';
+
+  // If the category has an explicit custom slug from DB that is not one of the 6 built-in slugs, preserve it directly!
+  const cleanExplicit = String(explicitSlug || '').trim().toLowerCase();
+  if (cleanExplicit && !['food-products', 'agriculture', 'construction-materials', 'packaging', 'industrial-products', 'chemicals'].includes(cleanExplicit)) {
+    return cleanExplicit;
+  }
+
+  // Legacy keyword matching for static/fallback items without explicit DB slug
+  if (s.includes('food') || s.includes('qida')) return 'food';
+  if (s.includes('agri') || s.includes('agro') || s.includes('kənd') || s.includes('kend') || s.includes('tarim')) return 'agro';
+  if (s.includes('stone') || s.includes('construct') || s.includes('marm') || s.includes('tikinti') || s.includes('inşaat') || s.includes('insaat')) return 'construction';
+  if (s.includes('pack') || s.includes('bag') || s.includes('qablaş') || s.includes('qablas') || s.includes('kise') || s.includes('kisə') || s.includes('torba') || s.includes('ambalaj')) return 'packaging';
+  if (s.includes('chem') || s.includes('urea') || s.includes('fertil') || s.includes('kimya')) return 'chemicals';
+  if (s.includes('text') || s.includes('carpet') || s.includes('xalça') || s.includes('xalca') || s.includes('ipek') || s.includes('ipək') || s.includes('pambıq')) return 'industrial';
+  if (s.includes('metal') || s.includes('steel') || s.includes('pipe') || s.includes('polad')) return 'industrial';
+  if (s.includes('industr') || s.includes('sənaye') || s.includes('senaye') || s.includes('endüstri')) return 'industrial';
+  return s;
+}
+
+const DEFAULT_SEEDED_CAT_NAMES = new Set([
+  'food products', 'agriculture', 'construction materials',
+  'packaging', 'industrial products', 'chemicals',
+]);
+
+function normalizeCategoryItem(c: any): CmsCategory | null {
+  if (!c) return null;
+  const slug = String(c.slug || c.id || '').trim().toLowerCase();
+  const key = resolveCategoryKey(slug || c.id, c.slug);
+  let rawName = c.name;
+  if (typeof rawName === 'string' && rawName.trim().startsWith('{')) {
+    try { rawName = JSON.parse(rawName); } catch {}
+  }
+  const canonical = CANONICAL_CATEGORY_LABELS[key];
+  let nameLoc: any;
+  if (rawName && typeof rawName === 'object') {
+    nameLoc = toLocValue(rawName, slug || key);
+  } else if (canonical && (!rawName || DEFAULT_SEEDED_CAT_NAMES.has(String(rawName).trim().toLowerCase()))) {
+    nameLoc = canonical;
+  } else {
+    nameLoc = toLocValue(rawName, slug || key);
+  }
+  return {
+    id: String(c.id || slug),
+    key,
+    slug: slug || key,
+    name: nameLoc,
+    description: c.description ? toLocValue(c.description) : undefined,
+    imageUrl: c.imageUrl || c.image_url || '',
+    sortOrder: Number(c.sortOrder ?? c.sort_order ?? 0) || 0,
+    isActive: c.isActive !== undefined ? Boolean(c.isActive) : true,
+  };
+}
+
 function normalizeProductItem(p: any): any {
   if (!p) return null;
-  const toLoc = (val: any, fallback = ''): any => {
-    if (!val && !fallback) return { AZ: '', EN: '', TR: '', RU: '', AR: '', ES: '' };
-    if (typeof val === 'string' && (val.trim().startsWith('{') || val.trim().startsWith('['))) {
-      try { val = JSON.parse(val); } catch {}
-    }
-    if (val && typeof val === 'object' && !Array.isArray(val)) {
-      const base = val.EN || val.AZ || val.TR || val.RU || Object.values(val)[0] || fallback;
-      return {
-        AZ: val.AZ || base,
-        EN: val.EN || base,
-        TR: val.TR || base,
-        RU: val.RU || base,
-        AR: val.AR || base,
-        ES: val.ES || base,
-      };
-    }
-    const str = String(val || fallback || '');
-    return { AZ: str, EN: str, TR: str, RU: str, AR: str, ES: str };
-  };
+  const toLoc = toLocValue;
 
   const rawImages = Array.isArray(p.images) ? p.images.filter((img: any) => img && typeof img === 'string' && !img.includes('1542838132-92c53300491e')) : [];
   const rawImg = (p.image && typeof p.image === 'string' && !p.image.includes('1542838132-92c53300491e')) ? p.image : '';
   const imgUrl = rawImg || (rawImages.length > 0 ? rawImages[0] : '');
 
-  const catSlug = String(
-    p.categorySlug || p.categoryId || p.categoryKey || p.categoryName || (typeof p.categoryLabel === 'string' ? p.categoryLabel : p.categoryLabel?.EN || '')
+  const rawCatIdentifier = String(
+    p.categorySlug || p.categoryKey || p.categoryId || p.categoryName || (typeof p.categoryLabel === 'string' ? p.categoryLabel : p.categoryLabel?.EN || '')
   ).toLowerCase();
 
-  let categoryKey = 'agro';
-  if (catSlug.includes('food') || catSlug.includes('qida')) {
-    categoryKey = 'food';
-  } else if (catSlug.includes('agri') || catSlug.includes('agro') || catSlug.includes('kənd') || catSlug.includes('kend') || catSlug.includes('tarim')) {
-    categoryKey = 'agro';
-  } else if (catSlug.includes('stone') || catSlug.includes('construct') || catSlug.includes('marm') || catSlug.includes('tikinti') || catSlug.includes('inşaat') || catSlug.includes('insaat')) {
-    categoryKey = 'construction';
-  } else if (catSlug.includes('pack') || catSlug.includes('bag') || catSlug.includes('qablaş') || catSlug.includes('qablas') || catSlug.includes('kise') || catSlug.includes('kisə') || catSlug.includes('torba') || catSlug.includes('ambalaj')) {
-    categoryKey = 'packaging';
-  } else if (catSlug.includes('chem') || catSlug.includes('urea') || catSlug.includes('fertil') || catSlug.includes('kimya')) {
-    categoryKey = 'chemicals';
-  } else if (catSlug.includes('text') || catSlug.includes('carpet') || catSlug.includes('xalça') || catSlug.includes('xalca') || catSlug.includes('ipek') || catSlug.includes('ipək') || catSlug.includes('pambıq')) {
-    categoryKey = 'industrial';
-  } else if (catSlug.includes('metal') || catSlug.includes('steel') || catSlug.includes('pipe') || catSlug.includes('polad')) {
-    categoryKey = 'industrial';
-  } else if (catSlug.includes('industr') || catSlug.includes('sənaye') || catSlug.includes('senaye') || catSlug.includes('endüstri')) {
-    categoryKey = 'industrial';
-  } else if (['agro', 'food', 'industrial', 'construction', 'packaging', 'chemicals', 'metals', 'textile'].includes(p.categoryKey)) {
-    categoryKey = p.categoryKey;
-  }
+  const categoryKey = resolveCategoryKey(rawCatIdentifier, p.categorySlug);
 
   const rawName = p.name;
   const nameLoc = toLoc(rawName, p.slug || 'Commodity');
   const shortDescLoc = toLoc(p.shortDesc || p.shortDescription || p.description, typeof rawName === 'string' ? rawName : nameLoc.EN);
   const originLoc = toLoc(p.originRegion, 'Azerbaijan');
   const packagingLoc = toLoc(p.packaging || p.packagingInfo, 'Export standard multi-layer packaging');
-  
-  const canonicalLabel = CANONICAL_CATEGORY_LABELS[categoryKey] || CANONICAL_CATEGORY_LABELS.agro;
+
+  const canonicalLabel = CANONICAL_CATEGORY_LABELS[categoryKey];
+  let parsedCatName = p.categoryName;
+  if (typeof parsedCatName === 'string' && parsedCatName.trim().startsWith('{')) {
+    try { parsedCatName = JSON.parse(parsedCatName); } catch {}
+  }
+
   let catLabelLoc: any;
   const isDummyEnglish =
     p.categoryLabel &&
@@ -346,17 +398,16 @@ function normalizeProductItem(p: any): any {
     p.categoryLabel.EN &&
     p.categoryLabel.AZ === p.categoryLabel.EN;
 
-  if (p.categoryLabel && typeof p.categoryLabel === 'object' && !isDummyEnglish && p.categoryLabel.AZ !== 'Industrial & Textiles') {
-    catLabelLoc = {
-      AZ: p.categoryLabel.AZ || canonicalLabel.AZ,
-      EN: p.categoryLabel.EN || canonicalLabel.EN,
-      TR: p.categoryLabel.TR || canonicalLabel.TR,
-      RU: p.categoryLabel.RU || canonicalLabel.RU,
-      AR: p.categoryLabel.AR || canonicalLabel.AR,
-      ES: p.categoryLabel.ES || canonicalLabel.ES,
-    };
-  } else {
+  if (parsedCatName && typeof parsedCatName === 'object') {
+    catLabelLoc = toLoc(parsedCatName, p.categorySlug || categoryKey);
+  } else if (p.categoryLabel && typeof p.categoryLabel === 'object' && !isDummyEnglish && p.categoryLabel.AZ !== 'Industrial & Textiles') {
+    catLabelLoc = toLoc(p.categoryLabel, p.categorySlug || categoryKey);
+  } else if (canonicalLabel && (!parsedCatName || DEFAULT_SEEDED_CAT_NAMES.has(String(parsedCatName).trim().toLowerCase()))) {
     catLabelLoc = canonicalLabel;
+  } else if (parsedCatName) {
+    catLabelLoc = toLoc(parsedCatName, p.categorySlug || categoryKey);
+  } else {
+    catLabelLoc = canonicalLabel || toLoc(p.categorySlug || categoryKey, categoryKey);
   }
 
   const certs = Array.isArray(p.certifications) && p.certifications.length > 0
@@ -626,16 +677,18 @@ export const LocalizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   });
 
   const [cmsServices, setCmsServices] = useState<CmsService[]>([]);
+  const [cmsCategories, setCmsCategories] = useState<CmsCategory[]>([]);
   const [team, setTeam] = useState<TeamMember[]>(DEFAULT_TEAM_MEMBERS);
 
   const fetchAndApply = async () => {
     try {
-      const [locRes, contentRes, srvRes, teamRes, prodRes] = await Promise.all([
+      const [locRes, contentRes, srvRes, teamRes, prodRes, catRes] = await Promise.all([
         fetch(`${OCTO_API_BASE}/api/azexbuy/localization`),
         fetch(`${OCTO_API_BASE}/api/azexbuy/content`),
         fetch(`${OCTO_API_BASE}/api/azexbuy/services`),
         fetch(`${OCTO_API_BASE}/api/azexbuy/team`),
         fetch(`${OCTO_API_BASE}/api/azexbuy/products?limit=1000`),
+        fetch(`${OCTO_API_BASE}/api/azexbuy/categories`),
       ]);
       if (locRes.ok) {
         const overrides = await locRes.json();
@@ -651,6 +704,17 @@ export const LocalizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         if (Array.isArray(content?.cmsServices) && content.cmsServices.length > 0) {
           setCmsServices(content.cmsServices.filter((s: CmsService) => s.isActive));
         }
+      }
+      if (catRes.ok) {
+        try {
+          const apiCats = await catRes.json();
+          if (Array.isArray(apiCats)) {
+            const normalizedCats = apiCats
+              .map(normalizeCategoryItem)
+              .filter((c): c is CmsCategory => Boolean(c && c.isActive));
+            setCmsCategories(normalizedCats);
+          }
+        } catch {}
       }
       if (prodRes.ok) {
         try {
@@ -690,7 +754,7 @@ export const LocalizationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, []);
 
   return (
-    <LocalizationContext.Provider value={{ strings, ...contentOverrides, cmsServices, team, refresh: fetchAndApply }}>
+    <LocalizationContext.Provider value={{ strings, ...contentOverrides, categories: cmsCategories, cmsServices, team, refresh: fetchAndApply }}>
       {children}
     </LocalizationContext.Provider>
   );

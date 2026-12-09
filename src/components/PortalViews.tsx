@@ -43,7 +43,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   onInspectProduct,
   onOpenMultiRFQ,
 }) => {
-  const { strings, products: cmsProducts, productsHeroImage, imagePositions } = useLocalization();
+  const { strings, products: cmsProducts, categories: cmsCategories, productsHeroImage, imagePositions } = useLocalization();
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [categoryFilter, setCategoryFilter] = useState<string>(initialCategory || 'all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -66,15 +66,55 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     }
   }, [initialCategory]);
 
-  const categories = [
-    { key: 'all', label: locale === 'AZ' ? 'Bütün Kateqoriyalar' : locale === 'TR' ? 'Tüm Kategoriler' : locale === 'RU' ? 'Все категории' : locale === 'AR' ? 'جميع الفئات' : locale === 'ES' ? 'Todas las Categorías' : 'All Commodities' },
-    { key: 'industrial', label: locale === 'AZ' ? 'Sənaye və Tekstil' : locale === 'TR' ? 'Endüstri ve Tekstil' : locale === 'RU' ? 'Промышленность и текстиль' : locale === 'AR' ? 'الصناعة والمنسوجات' : locale === 'ES' ? 'Industrial y Textiles' : 'Industrial & Textiles' },
-    { key: 'agro', label: locale === 'AZ' ? 'Kənd Təsərrüfatı və Təzə Məhsullar' : locale === 'TR' ? 'Tarım ve Taze Ürünler' : locale === 'RU' ? 'Сельское хозяйство' : locale === 'AR' ? 'الزراعة والمنتجات الطازجة' : locale === 'ES' ? 'Agricultura y Productos Frescos' : 'Agriculture & Fresh Produce' },
-    { key: 'construction', label: locale === 'AZ' ? 'Tikinti Materialları' : locale === 'TR' ? 'İnşaat Malzemeleri' : locale === 'RU' ? 'Строительные материалы' : locale === 'AR' ? 'مواد البناء' : locale === 'ES' ? 'Materiales de Construcción' : 'Construction Materials' },
-    { key: 'packaging', label: locale === 'AZ' ? 'Qablaşdırma və Kisələr' : locale === 'TR' ? 'Ambalaj ve Çuvallar' : locale === 'RU' ? 'Упаковка и тара' : locale === 'AR' ? 'التعبئة والتغليف' : locale === 'ES' ? 'Embalaje y Sacos' : 'Packaging & Bulk Bags' },
-    { key: 'chemicals', label: locale === 'AZ' ? 'Kimya və Ekstraktlar' : locale === 'TR' ? 'Kimyasallar ve Ekstraktlar' : locale === 'RU' ? 'Химия и экстракты' : locale === 'AR' ? 'المواد الكيميائية' : locale === 'ES' ? 'Químicos y Extractos' : 'Chemicals & Extracts' },
-    { key: 'food', label: locale === 'AZ' ? 'Qida Məhsulları' : locale === 'TR' ? 'Gıda Ürünleri' : locale === 'RU' ? 'Продукты питания' : locale === 'AR' ? 'المنتجات الغذائية' : locale === 'ES' ? 'Productos Alimenticios' : 'Food Products' },
-  ];
+  const categories = React.useMemo(() => {
+    const allItem = {
+      key: 'all',
+      label:
+        locale === 'AZ' ? 'Bütün Kateqoriyalar' :
+        locale === 'TR' ? 'Tüm Kategoriler' :
+        locale === 'RU' ? 'Все категории' :
+        locale === 'AR' ? 'جميع الفئات' :
+        locale === 'ES' ? 'Todas las Categorías' :
+        'All Commodities',
+    };
+
+    const list: Array<{ key: string; label: string }> = [allItem];
+    const seen = new Set<string>(['all']);
+
+    if (Array.isArray(cmsCategories) && cmsCategories.length > 0) {
+      for (const c of cmsCategories) {
+        if (!c || !c.isActive) continue;
+        const k = c.key || c.slug || c.id;
+        if (!k || seen.has(k)) continue;
+        seen.add(k);
+        list.push({ key: k, label: getLocalizedText(c.name, locale) || c.slug || k });
+      }
+    } else {
+      const defaults = [
+        { key: 'industrial', label: locale === 'AZ' ? 'Sənaye və Tekstil' : locale === 'TR' ? 'Endüstri ve Tekstil' : locale === 'RU' ? 'Промышленность и текстиль' : locale === 'AR' ? 'الصناعة والمنسوجات' : locale === 'ES' ? 'Industrial y Textiles' : 'Industrial & Textiles' },
+        { key: 'agro', label: locale === 'AZ' ? 'Kənd Təsərrüfatı və Təzə Məhsullar' : locale === 'TR' ? 'Tarım ve Taze Ürünler' : locale === 'RU' ? 'Сельское хозяйство' : locale === 'AR' ? 'الزراعة والمنتجات الطازجة' : locale === 'ES' ? 'Agricultura y Productos Frescos' : 'Agriculture & Fresh Produce' },
+        { key: 'construction', label: locale === 'AZ' ? 'Tikinti Materialları' : locale === 'TR' ? 'İnşaat Malzemeleri' : locale === 'RU' ? 'Строительные материалы' : locale === 'AR' ? 'مواد البناء' : locale === 'ES' ? 'Materiales de Construcción' : 'Construction Materials' },
+        { key: 'packaging', label: locale === 'AZ' ? 'Qablaşdırma və Kisələr' : locale === 'TR' ? 'Ambalaj ve Çuvallar' : locale === 'RU' ? 'Упаковка и тара' : locale === 'AR' ? 'التعبئة والتغليف' : locale === 'ES' ? 'Embalaje y Sacos' : 'Packaging & Bulk Bags' },
+        { key: 'chemicals', label: locale === 'AZ' ? 'Kimya və Ekstraktlar' : locale === 'TR' ? 'Kimyasallar ve Ekstraktlar' : locale === 'RU' ? 'Химия и экстракты' : locale === 'AR' ? 'المواد الكيميائية' : locale === 'ES' ? 'Químicos y Extractos' : 'Chemicals & Extracts' },
+        { key: 'food', label: locale === 'AZ' ? 'Qida Məhsulları' : locale === 'TR' ? 'Gıda Ürünleri' : locale === 'RU' ? 'Продукты питания' : locale === 'AR' ? 'المنتجات الغذائية' : locale === 'ES' ? 'Productos Alimenticios' : 'Food Products' },
+      ];
+      for (const d of defaults) {
+        seen.add(d.key);
+        list.push(d);
+      }
+    }
+
+    // Ensure any category present on products also appears as a filter tab
+    for (const p of cmsProducts as any[]) {
+      const k = p.categoryKey || p.categorySlug;
+      if (k && !seen.has(k)) {
+        seen.add(k);
+        list.push({ key: k, label: getLocalizedText(p.categoryLabel, locale) || k });
+      }
+    }
+
+    return list;
+  }, [cmsCategories, cmsProducts, locale]);
 
   const [translatedNames, setTranslatedNames] = React.useState<Record<string, string>>({});
 
