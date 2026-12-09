@@ -5679,22 +5679,49 @@ function mapProduct(r) {
       ES: "Textil y Alfombras"
     }
   };
-  const catSlug = (r.category_slug || r.category_id || r.category_name || "").toLowerCase();
+  const explicitSlug = String(r.category_slug || "").trim().toLowerCase();
+  const BUILTIN_SLUGS = {
+    "food-products": "food",
+    "cat-food": "food",
+    "food": "food",
+    "agriculture": "agro",
+    "cat-agri": "agro",
+    "agro": "agro",
+    "construction-materials": "construction",
+    "cat-construction": "construction",
+    "construction": "construction",
+    "packaging": "packaging",
+    "cat-packaging": "packaging",
+    "chemicals": "chemicals",
+    "cat-chemicals": "chemicals",
+    "industrial-products": "industrial",
+    "cat-industrial": "industrial",
+    "industrial": "industrial"
+  };
   let categoryKey = "agro";
-  if (catSlug.includes("food") || catSlug.includes("qida")) categoryKey = "food";
-  else if (catSlug.includes("agri") || catSlug.includes("agro") || catSlug.includes("k\u0259nd") || catSlug.includes("kend")) categoryKey = "agro";
-  else if (catSlug.includes("stone") || catSlug.includes("construct") || catSlug.includes("marm") || catSlug.includes("tikinti")) categoryKey = "construction";
-  else if (catSlug.includes("pack") || catSlug.includes("bag") || catSlug.includes("qabla\u015F") || catSlug.includes("kise")) categoryKey = "packaging";
-  else if (catSlug.includes("chem") || catSlug.includes("urea") || catSlug.includes("fertil") || catSlug.includes("kimya")) categoryKey = "chemicals";
-  else if (catSlug.includes("industr") || catSlug.includes("s\u0259naye") || catSlug.includes("senaye") || catSlug.includes("text") || catSlug.includes("metal")) categoryKey = "industrial";
+  if (explicitSlug && BUILTIN_SLUGS[explicitSlug]) {
+    categoryKey = BUILTIN_SLUGS[explicitSlug];
+  } else if (explicitSlug) {
+    categoryKey = explicitSlug;
+  } else {
+    const catSlug = String(r.category_id || r.category_name || "").toLowerCase();
+    if (BUILTIN_SLUGS[catSlug]) categoryKey = BUILTIN_SLUGS[catSlug];
+    else if (catSlug.includes("food") || catSlug.includes("qida")) categoryKey = "food";
+    else if (catSlug.includes("agri") || catSlug.includes("agro") || catSlug.includes("k\u0259nd") || catSlug.includes("kend")) categoryKey = "agro";
+    else if (catSlug.includes("stone") || catSlug.includes("construct") || catSlug.includes("marm") || catSlug.includes("tikinti")) categoryKey = "construction";
+    else if (catSlug.includes("pack") || catSlug.includes("bag") || catSlug.includes("qabla\u015F") || catSlug.includes("kise")) categoryKey = "packaging";
+    else if (catSlug.includes("chem") || catSlug.includes("urea") || catSlug.includes("fertil") || catSlug.includes("kimya")) categoryKey = "chemicals";
+    else if (catSlug.includes("industr") || catSlug.includes("s\u0259naye") || catSlug.includes("senaye") || catSlug.includes("text") || catSlug.includes("metal")) categoryKey = "industrial";
+    else if (catSlug) categoryKey = catSlug;
+  }
   const rawImages = images.filter((img) => img && typeof img === "string" && !img.includes("1542838132-92c53300491e"));
   const imgUrl = rawImages.length > 0 && rawImages[0] ? rawImages[0] : "";
   const nameLoc = toLocalized(nameParsed, r.slug || "Commodity");
   const shortDescLoc = toLocalized(shortDescParsed, typeof nameParsed === "string" ? nameParsed : nameLoc.EN);
   const originLoc = toLocalized(originParsed, "Azerbaijan");
   const packagingLoc = toLocalized(packagingParsed, "Export standard multi-layer packaging");
-  const catLabel = r.category_name || (categoryKey === "agro" ? "Agriculture & Food" : categoryKey === "textile" ? "Textile & Carpets" : categoryKey === "construction" ? "Construction & Stone" : categoryKey === "metals" ? "Metals & Steel" : "Chemicals & Urea");
-  const catLabelLoc = SERVER_CATEGORY_LABELS[categoryKey] || toLocalized(catLabel);
+  const parsedCatName = parseMaybeJson(r.category_name);
+  const catLabelLoc = parsedCatName && typeof parsedCatName === "object" ? toLocalized(parsedCatName, explicitSlug || categoryKey) : SERVER_CATEGORY_LABELS[categoryKey] || toLocalized(parsedCatName || explicitSlug || categoryKey);
   const gradeSpecsStr = Object.keys(technicalSpecs).length > 0 ? Object.entries(technicalSpecs).map(([k, v]) => `${k}: ${v}`).join(" | ") : "EU / International Export Grade A";
   const gradeSpecsLoc = toLocalized(gradeSpecsStr);
   return {
